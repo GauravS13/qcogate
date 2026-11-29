@@ -132,6 +132,10 @@ cd backend && ../.venv/bin/python -m pytest -q        # 110 tests (the GreenMail
 cd ../frontend && npm ci && npm run dev                # UI on :5173 (mock data by default; VITE_DATA_SOURCE=live for the API)
 ```
 
+## Same input, same answer
+
+The LLM is not deterministic, but QCOGate's decisions should be. On live Gemini, each demo scenario was run 3 times in fresh sandboxes. **12 of 12 runs gave the expected outcome, with identical blocking findings and actions within each scenario.** See [docs/RELIABILITY.md](docs/RELIABILITY.md).
+
 ## Trap Pack
 
 The official Agentware 2026 Trap Pack (Hackathon Raptors, CC BY 4.0) is in `tests/trap_pack/`. Run it with `python -m qcogate.cli trap-run --label blind-1`.
