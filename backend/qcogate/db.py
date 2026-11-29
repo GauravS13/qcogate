@@ -100,7 +100,8 @@ class Database:
         for ddl in ("ALTER TABLE investigations ADD COLUMN reuse_from TEXT",       # forward-only migrations
                     "ALTER TABLE investigations ADD COLUMN llm_wait_attempts INTEGER DEFAULT 0",
                     "ALTER TABLE investigations ADD COLUMN next_retry_at TEXT",
-                    "ALTER TABLE shipments ADD COLUMN last_supplier_reply_at TEXT"):
+                    "ALTER TABLE shipments ADD COLUMN last_supplier_reply_at TEXT",
+                    "ALTER TABLE investigations ADD COLUMN as_of TEXT"):
             try:
                 self.conn.execute(ddl)
             except sqlite3.OperationalError:

@@ -17,6 +17,7 @@ COPY backend/ backend/
 COPY regulatory_data/ regulatory_data/
 COPY tests/trap_pack/ tests/trap_pack/
 COPY tests/trap-pack/ tests/trap-pack/
+COPY traces/llm/ traces/llm/
 COPY --from=ui /ui/dist frontend/dist
 ENV QCOGATE_DATA_DIR=/data \
     INBOX_MODE=imap IMAP_HOST=greenmail IMAP_PORT=3143 \

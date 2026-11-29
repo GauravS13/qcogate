@@ -29,12 +29,18 @@ def write_report(out_dir: Path, inv_id: str, meta: dict, result: dict, actions: 
         for l in result["lines"])
     acts = "".join(f"<tr><td>{_e(a.get('kind'))}</td><td>{_e(a.get('status'))}</td><td>{_e(a.get('policy_rule'))}"
                    f" {_e(a.get('policy_reason'))}</td></tr>" for a in actions)
+    trig = meta.get("_trigger") or "EMAIL"
+    if trig == "EMAIL":
+        trigger_line = f"Trigger: email from {_e(meta.get('from'))}, subject \"{_e(meta.get('subject'))}\"."
+    else:  # re-evaluations reuse the original email folder; say what really triggered this run
+        trigger_line = (f"Trigger: {_e(trig.replace('_', ' ').lower())} ({_e(meta.get('_reason') or '')}). "
+                        f"Documents from the original email from {_e(meta.get('from'))}.")
     page = f"""<!doctype html><html><head><meta charset="utf-8"><title>QCOGate report {_e(inv_id)}</title>
 <style>body{{font:14px system-ui;margin:24px;max-width:1100px}}table{{border-collapse:collapse;width:100%;margin:8px 0 20px}}
 td,th{{border:1px solid #ccc;padding:6px;vertical-align:top;text-align:left}}.o{{font-size:20px;font-weight:700}}</style></head><body>
 <h1>QCOGate investigation {_e(inv_id)}</h1>
 <p class="o">Assessment: {_e(result['outcome'])}</p>
-<p>Evaluated as of {_e(result['evaluated_as_of'])}. Trigger: email from {_e(meta.get('from'))}, subject "{_e(meta.get('subject'))}".</p>
+<p>Evaluated as of {_e(result['evaluated_as_of'])}. {trigger_line}</p>
 <h2>Products</h2><table><tr><th>Description</th><th>Model</th><th>Status</th><th>QCO</th><th>Certificate checks</th></tr>{lines}</table>
 <h2>Findings</h2><table><tr><th>Severity</th><th>Code</th><th>Finding</th><th>Evidence</th></tr>{rows}</table>
 <h2>Actions taken</h2><table><tr><th>Action</th><th>Status</th><th>Policy</th></tr>{acts}</table>

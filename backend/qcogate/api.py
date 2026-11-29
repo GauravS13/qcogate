@@ -32,7 +32,10 @@ async def lifespan(_: FastAPI):
     poller = asyncio.create_task(poll_loop(app, inbox)) if inbox else None
     watcher = asyncio.create_task(app.watcher.loop(app.settings.watch_interval_s))
     followup = asyncio.create_task(app.followup.loop()) if app.settings.followup_enabled else None
+    datewatch = asyncio.create_task(app.datewatch.loop()) if app.settings.datewatch_enabled else None
     yield
+    if datewatch:
+        datewatch.cancel()
     if followup:
         followup.cancel()
     watcher.cancel()

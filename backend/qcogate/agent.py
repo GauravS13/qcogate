@@ -158,6 +158,7 @@ class Investigator:
         self.registry = load_licensees(settings.regulatory_dir)
         self.tasks: dict[str, asyncio.Task] = {}
         self.as_of_override: date | None = None   # tests and demo replays may pin the evaluation date
+        self.as_of_by_inv: dict[str, date] = {}   # per-run evaluation date (date-watch scans); in memory only
 
     def reload_regulations(self) -> None:
         self.records = load_registry(self.s.regulatory_dir)
@@ -193,7 +194,8 @@ class Investigator:
         self._spawn(inv_id)
         return inv_id
 
-    async def start_reevaluation(self, shipment_id: str, previous_inv: str, reason: str) -> str | None:
+    async def start_reevaluation(self, shipment_id: str, previous_inv: str, reason: str,
+                                 trigger: str = "REGULATION_CHANGE", as_of: date | None = None) -> str | None:
         """Re-run the deterministic evaluation for a shipment against the current regulations. It reuses the
         previous run's documents and grounded extractions (no LLM call), and is triggered by the regulation watcher."""
         if self.ks.engaged:
@@ -205,9 +207,15 @@ class Investigator:
         shutil.copytree(src, dst)
         self.db.execute("INSERT INTO investigations(id, shipment_id, trigger, source_ref, state, started_at, reuse_from) "
                         "VALUES (?,?,?,?,?,?,?)",
-                        (inv_id, shipment_id, "REGULATION_CHANGE", reason, "RECEIVED", utcnow(), previous_inv))
-        self.audit.append("TRIGGER_REGULATION_CHANGE", {"reason": reason, "shipment_id": shipment_id,
-                                                        "reevaluation_of": previous_inv}, investigation_id=inv_id)
+                        (inv_id, shipment_id, trigger, reason, "RECEIVED", utcnow(), previous_inv))
+        if as_of is not None:
+            self.as_of_by_inv[inv_id] = as_of
+            # persisted too, so a run resumed after a restart is evaluated on the same date it was triggered for
+            self.db.execute("UPDATE investigations SET as_of=? WHERE id=?", (as_of.isoformat(), inv_id))
+        self.audit.append(f"TRIGGER_{trigger}", {"reason": reason, "shipment_id": shipment_id,
+                                                  "reevaluation_of": previous_inv,
+                                                  **({"as_of": as_of.isoformat()} if as_of else {})},
+                          investigation_id=inv_id)
         self._spawn(inv_id)
         return inv_id
 
@@ -342,6 +350,7 @@ class Investigator:
     def _end(self, inv_id: str, state: str, usage: Usage, error: str | None = None) -> None:
         self.db.execute("UPDATE investigations SET state=?, finished_at=?, error=?, llm_calls=?, cost_usd=? WHERE id=?",
                         (state, utcnow(), error, usage.calls, round(usage.cost_usd, 6), inv_id))
+        self.as_of_by_inv.pop(inv_id, None)          # the pinned date is in the DB; free the in-memory copy
 
     async def _pipeline(self, inv_id: str, ctl: RunControl, usage: Usage) -> None:
         d = self._inv_dir(inv_id)
@@ -401,7 +410,7 @@ class Investigator:
 
         # 2. extraction (LLM, quarantined: it sees one document and has no tools)
         self._stage(ctl, inv_id, "EXTRACTION")
-        inv_row = self.db.one("SELECT trigger, reuse_from FROM investigations WHERE id=?", (inv_id,)) or {}
+        inv_row = self.db.one("SELECT trigger, reuse_from, source_ref FROM investigations WHERE id=?", (inv_id,)) or {}
         reuse_from = inv_row.get("reuse_from")
         extracted: list[tuple[str, list[str], DocumentExtraction]] = []
         for p in parsed:
@@ -477,7 +486,7 @@ class Investigator:
                                     description=f"{fn}: extractor flagged instruction-like text (ignored): "
                                                 f"\"{redact_secrets(text[:160])}\""))
         trigger = inv_row.get("trigger") or "EMAIL"
-        in_scope = (trigger == "REGULATION_CHANGE" or bool(facts.get("po_number").value) or bool(facts.line_items)
+        in_scope = (trigger in ("REGULATION_CHANGE", "DATE_REACHED") or bool(facts.get("po_number").value) or bool(facts.line_items)
                     or bool(facts.get("licence_number").value)
                     or any(ex.doc_type in TRADE_DOC_TYPES for _, _, ex in extracted)
                     # deterministic backstop: an LLM that labels everything OTHER cannot take a shipment out of scope
@@ -528,7 +537,11 @@ class Investigator:
         self._stage(ctl, inv_id, "CERTIFICATE_VERIFICATION", registry_entries=len(self.registry))
         self._stage(ctl, inv_id, "DOCUMENT_RECONCILIATION")
         recon = reconcile(facts, importer["name"] if importer else "")
-        as_of = self.as_of_override or date.today()
+        pinned = self.as_of_by_inv.get(inv_id)
+        if pinned is None:
+            row = self.db.one("SELECT as_of FROM investigations WHERE id=?", (inv_id,)) or {}
+            pinned = date.fromisoformat(row["as_of"]) if row.get("as_of") else None
+        as_of = pinned or self.as_of_override or date.today()
         decision = decide(facts=facts, records=self.records, registry=self.registry, as_of=as_of,
                           pre_findings=security + recon)
         if not in_scope:
@@ -569,7 +582,7 @@ class Investigator:
 
         # 9. report
         self._stage(ctl, inv_id, "REPORT")
-        write_report(self.s.data_dir / "reports", inv_id, meta, result, actions,
+        write_report(self.s.data_dir / "reports", inv_id, {**meta, "_trigger": trigger, "_reason": inv_row.get("source_ref")}, result, actions,
                      {"calls": usage.calls, "cost_usd": round(usage.cost_usd, 6)})
         self._end(inv_id, "COMPLETED", usage)
         self.audit.append("RUN_COMPLETED", {"outcome": decision.outcome.value, "actions": [
@@ -583,6 +596,7 @@ class Investigator:
             # supplier, cleared a shipment it had held, it tells a human it is a release candidate; the human decides.
             sh = self.db.one("SELECT status FROM shipments WHERE id=?", (shipment_id,)) if shipment_id else None
             cause = {"REGULATION_CHANGE": "regulation change",
+                     "DATE_REACHED": "a date being reached",
                      "EMAIL": "corrected documents from the verified supplier" if sender_known else None}.get(trigger)
             if cause and sh and sh["status"] == "ON_HOLD":
                 return [await self.executor.execute(

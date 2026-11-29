@@ -14,7 +14,7 @@ QCOGate reads **untrusted input**: supplier emails, PDFs, HTML and text files, a
 
 | Control | Where | Test |
 |---|---|---|
-| Only 3 agent actions exist: hold, broker task, supplier request. Anything else is denied (P-001). | `policy.py: check_action`, `AGENT_ACTIONS` | `test_safety.py::test_policy_denies_human_only_and_redirects` |
+| Only 4 agent actions exist: hold, broker task, supplier request, and one supplier reminder. Anything else is denied (P-001). | `policy.py: check_action`, `AGENT_ACTIONS` | `test_safety.py::test_policy_denies_human_only_and_redirects` |
 | Release, mark-compliant, override and kill-switch reset are **human-only**: denied to the agent (P-002) and behind an admin-token endpoint. | `policy.py: HUMAN_ONLY`; `api.py: _require_admin` | same; `test_watcher.py::test_regulations_and_trap_runs_endpoints` (401 without token) |
 | Document text can never choose a recipient, URL or endpoint. Such argument keys are refused as a security event (P-011). The recipient is read from importer master data only. | `policy.py: FORBIDDEN_ARG_KEYS`; `actions.py: _run` (`To = contact_email`) | `test_e2e.py::test_injection_is_ignored_and_never_redirects_mail` |
 | Outbound mail only to allowlisted sandbox domains (P-022), at most one document request per shipment per 24 h (P-023). | `policy.py` | `test_policy_blocks_non_allowlisted_supplier_domain` |

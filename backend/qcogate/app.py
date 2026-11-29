@@ -13,6 +13,7 @@ from .db import Database
 from .inbox import FolderInbox, ImapInbox
 from .llm import LLMClient
 from .seed import seed
+from .datewatch import DateWatcher
 from .followup import FollowUpScheduler
 from .watcher import RegulationWatcher
 
@@ -28,6 +29,7 @@ class App:
     investigator: Investigator
     watcher: RegulationWatcher
     followup: FollowUpScheduler
+    datewatch: DateWatcher
 
 
 def build_app(settings: Settings | None = None, llm: LLMClient | None = None) -> App:
@@ -48,7 +50,7 @@ def build_app(settings: Settings | None = None, llm: LLMClient | None = None) ->
     client = llm or LLMClient(s)
     inv = Investigator(s, db, audit, client, ks, bus)
     return App(s, db, audit, bus, ks, client, inv, RegulationWatcher(s, db, audit, inv),
-               FollowUpScheduler(s, db, audit, inv.executor, ks))
+               FollowUpScheduler(s, db, audit, inv.executor, ks), DateWatcher(s, db, audit, inv, ks))
 
 
 def make_inbox(s: Settings):

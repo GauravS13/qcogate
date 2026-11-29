@@ -92,6 +92,10 @@ class Settings:
     followup_after_s: int = 172800        # 48 h
     escalate_after_s: int = 172800        # 48 h after the reminder
     followup_scan_s: int = 60
+    # date-driven triggers: QCO implementation dates and BIS licence expiry (datewatch.py)
+    datewatch_enabled: bool = True
+    datewatch_interval_s: int = 3600
+    licence_expiry_warn_days: int = 30
 
     @property
     def llm_models(self) -> tuple[str, ...]:
@@ -153,4 +157,7 @@ def load_settings() -> Settings:
         followup_after_s=_env_int("FOLLOWUP_AFTER_S", 172800),
         escalate_after_s=_env_int("ESCALATE_AFTER_S", 172800),
         followup_scan_s=_env_int("FOLLOWUP_SCAN_SECONDS", 60),
+        datewatch_enabled=_env("DATEWATCH_ENABLED", "1").lower() in ("1", "true", "yes"),
+        datewatch_interval_s=_env_int("DATEWATCH_INTERVAL_S", 3600),
+        licence_expiry_warn_days=_env_int("LICENCE_EXPIRY_WARN_DAYS", 30),
     )

@@ -234,6 +234,11 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("demo-watch-setup", help="move the Second Order out of the registry so the watcher demo can re-add it")
     sub.add_parser("regulation-drop", help="drop the staged Second Order into regulatory_data/incoming/")
     sub.add_parser("watch-once", help="run one regulation-watcher pass and wait for re-evaluations")
+    dw = sub.add_parser("date-watch-once", help="run one date scan (QCO dates reached, licences expiring) and wait")
+    dw.add_argument("--as-of", help="evaluate as of this date, YYYY-MM-DD (default: today)")
+    dw.add_argument("--apply", action="store_true", help="take the real actions (default is a dry run)")
+    dw.add_argument("--allow-future", action="store_true",
+                    help="with --apply: allow a future --as-of (sandbox demos only)")
     imp = sub.add_parser("import-fmcs", help="convert the saved BIS FMCS licensee HTML into a registry snapshot")
     imp.add_argument("html")
     imp.add_argument("--retrieved", required=True, help="retrieval date, e.g. 2026-11-28")
@@ -338,6 +343,44 @@ def main(argv: list[str] | None = None) -> int:
                 await app.llm.aclose()
                 app.db.close()
         asyncio.run(go())
+        return 0
+    if args.cmd == "date-watch-once":
+        from datetime import date as _date
+        try:
+            as_of = _date.fromisoformat(args.as_of) if args.as_of else None
+        except ValueError:
+            print("--as-of must be YYYY-MM-DD", file=sys.stderr)
+            return 2
+
+        if args.apply and as_of and as_of > _date.today() and not args.allow_future:
+            print(f"Refusing to take real actions as of a FUTURE date ({as_of}): holds, tasks and emails would be "
+                  "based on a date that has not happened. Use a sandbox data dir and add --allow-future, or drop "
+                  "--apply for a dry run.", file=sys.stderr)
+            return 2
+
+        async def go_dw():
+            app = build_app()
+            try:
+                if not args.apply:
+                    for line in await app.datewatch.scan_once(as_of, dry_run=True) or ["nothing would fire"]:
+                        print(line)
+                    print("(dry run: nothing was done or recorded; add --apply to act)")
+                    return
+                fired = await app.datewatch.scan_once(as_of)
+                for item in fired:
+                    if item.startswith("INV-"):
+                        await app.investigator.wait(item)
+                        row = app.db.one("SELECT id, shipment_id, trigger, outcome, state FROM investigations WHERE id=?",
+                                         (item,))
+                        acts = app.db.query("SELECT kind, status FROM actions WHERE investigation_id=?", (item,))
+                        print(json.dumps({**row, "actions": acts}))
+                    else:
+                        print(item)
+                print(f"{len(fired)} date trigger(s) fired")
+            finally:
+                await app.llm.aclose()
+                app.db.close()
+        asyncio.run(go_dw())
         return 0
     if args.cmd == "import-fmcs":
         from .fmcs_import import import_fmcs

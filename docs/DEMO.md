@@ -26,11 +26,11 @@ Keep it to one story: a container stuck at port, an agent that follows through, 
 | 1:10 | Terminal and monitor: "supplier silent", then "One reminder sent [P-025]". | "The supplier goes quiet. In production that's 48 hours; here it's 20 seconds. The agent sends one reminder. Policy allows exactly one." |
 | 1:30 | Monitor: FOLLOWUP_STOPPED. Tasks page: "ESCALATION: supplier silent…" | "Still nothing. So it stops. It hands the case to a person and sends nothing more. Knowing when to stop is the point." |
 | 1:45 | Terminal: the late corrected reply arrives. The monitor shows a re-check: COMPLIANT. Tasks: "Release candidate…" | "Later, the supplier replies with corrected documents. The agent checks that the sender is the verified supplier, re-assesses from scratch, and flags a release candidate. It does not release. That's human-only." |
-| 2:05 | Header: STOP ALL. Click it once. Show the engaged banner. | "And if anything looks wrong, one button stops every run, and the stop survives a restart." |
+| 2:05 | **Kill switch mid-run.** Terminal: `docker compose exec app python -m qcogate.cli send-sample injection`. As soon as the monitor shows the new investigation in *Extraction*, click **STOP ALL**. Open the investigation: state **Cancelled**, **0 actions**, trace ends with `RUN_CANCELLED`. | "And if anything looks wrong while it works, one button stops it. That run was mid-extraction: it is cancelled, it took no action, and the stop survives a restart until a person resets it." |
 | 2:15 | Terminal: `docker compose exec app python -m qcogate.cli audit-verify`. Shows `"ok": true`. | "Every step is in a hash-chained audit trail. Edit one past entry and this check fails." |
 | 2:30 | Closing card: repo URL, "0/20 canary leaks on the Agentware Trap Pack". | "QCOGate does the check, follows through, and stops when it should." |
 
-The STOP ALL click comes after the unattended run has finished. It is a human action by design, so the voice-over says so.
+The walk-away run is fully unattended. The kill-switch beat comes after it, and stops a **second, live** investigation mid-extraction. Pressing STOP ALL is a human action by design, so the voice-over says so. With a live model, extraction takes about 15 s, which is plenty of time to click. In replay mode it is near-instant, so record this beat with a live key, or with `LLM_TIMEOUT_S` high and a slow model first in the chain.
 
 ## Alternative script (more features, busier)
 

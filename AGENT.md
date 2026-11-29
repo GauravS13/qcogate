@@ -47,6 +47,7 @@ Each extraction call sees one document as data, inside `<document>` tags, under 
 | `set_shipment_hold` | Shipment status → ON_HOLD in the local tracker | Only on NON_COMPLIANT / NEEDS_REVIEW with at least one finding; not taken when the sender is unrecognised |
 | `create_broker_task` | Review ticket with the evidence pack | Local and reversible |
 | `request_supplier_documents` | Templated email to the supplier, sent to the GreenMail sandbox | Recipient comes from importer master data only; domain allowlist; one per shipment per 24 h; DB idempotency; never re-sent when the outcome is unknown |
+| `send_supplier_reminder` | One templated reminder when the supplier stays silent after a request | Same recipient and domain rules; at most one per document request (P-025); only while the shipment is on hold and no reply has arrived; never re-sent when the outcome is unknown. After it, the agent escalates to a person and stops (P-026). |
 
 **Human-only** (separate admin-token endpoints the agent never calls): release a hold, mark compliant, reset the kill switch. A COMPLIANT assessment is shown as "pending sign-off"; it is not a release.
 
