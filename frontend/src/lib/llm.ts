@@ -46,6 +46,12 @@ export function llmEventLabel(e: AuditEvent): { text: string; tone: "amber" | "r
     case "FOLLOWUP_DUE": return { text: `Supplier silent for ${Math.round(Number(d.waited_s) || 0)}s: one reminder is due (${str(d.rule)})`, tone: "amber" };
     case "SUPPLIER_REPLY_RECEIVED": return { text: `Reply from the verified supplier: follow-up timer stopped, re-assessing`, tone: "sky" };
     case "FOLLOWUP_STOPPED": return { text: `Stopped: ${str(d.reason)}. A person takes it from here.`, tone: "red" };
+    // date watcher
+    case "DATE_TRIGGER": return { text: d.action === "broker_task_created"
+        ? `Licence ${str(d.licence)} expires on ${str(d.date)}: a person was warned`
+        : `Date reached (${str(d.kind).replace(/_/g, " ")}, ${str(d.date)}): re-checking from stored documents, no LLM call`,
+      tone: "amber" };
+    case "LICENCE_EXPIRY_UNKNOWN": return { text: `Licence ${str(d.licence)}: no readable expiry date, so it cannot be watched`, tone: "amber" };
     default: return null;
   }
 }

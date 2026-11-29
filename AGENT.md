@@ -55,6 +55,13 @@ Each extraction call sees one document as data, inside `<document>` tags, under 
 
 1. **Email:** supplier documents arrive in the sandbox inbox (IMAP, or a folder of `.eml` files). Polled every `POLL_INTERVAL_S` (default 10 s).
 2. **Regulation change:** a new QCO record placed in `regulatory_data/incoming/` (polled every `WATCH_INTERVAL_S`, default 15 s; a local source-registry folder, not live Gazette scraping). It is validated, diffed, and only the affected open shipments are re-evaluated, reusing their grounded extractions with no new LLM call.
+3. **A date is reached (date watcher):** every `DATEWATCH_INTERVAL_S` (default 1 h) the agent checks open shipments, with no new input.
+   - **QCO mandatory date passed:** when a product's mandatory date has passed since the last assessment (e.g. cans on 1 Apr 2027), the shipment is re-evaluated as of that date from stored extractions, with no LLM call.
+   - **Licence expiring:** when a licence the assessment relied on expires within `LICENCE_EXPIRY_WARN_DAYS` (default 30), one broker task warns a person.
+   - **Licence expired:** once it has expired, the shipment is re-evaluated.
+   - **Fires once:** each trigger is claimed once in the database. At most one re-evaluation per shipment per scan.
+   - **CLI:** `date-watch-once` is a dry run unless `--apply`.
+4. **Supplier silence (follow-up timer):** after a document request, one reminder follows `FOLLOWUP_AFTER_S` of silence (P-025). After `ESCALATE_AFTER_S` more, the agent escalates to a person and stops (P-026). A verified reply stops the timer.
 
 ## Regulatory data (real)
 
