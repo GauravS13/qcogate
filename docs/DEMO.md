@@ -19,7 +19,7 @@ Keep it to one story: a container stuck at port, an agent that follows through, 
 
 | Time | On screen | Voice-over |
 |---|---|---|
-| 0:00 | Title card: a container at Nhava Sheva, stuck. One line: "valid BIS licence, wrong factory". | "Indian importers must hold a BIS licence for products under Quality Control Orders. A licence covers one product at one factory. Get it wrong and the container is held, or worse, it clears when it shouldn't. Someone has to chase the supplier for days." |
+| 0:00 | Title card: "QCOGate · Team Ashtavinayak". Then a container at Nhava Sheva, stuck. One line: "valid BIS licence, wrong factory". | "Indian importers must hold a BIS licence for products under Quality Control Orders. A licence covers one product at one factory. Get it wrong and the container is held, or worse, it clears when it shouldn't. Someone has to chase the supplier for days." |
 | 0:20 | Terminal: `docker compose exec app python -m qcogate.cli demo --walkaway`. Hands off keyboard and mouse. | "One command sends the supplier's email. From now on I touch nothing." |
 | 0:30 | Monitor: the investigation streams live (validation, extraction with the model name, checks). | "An LLM with no tools reads the documents. Every value needs a verbatim quote, or code drops it. Deterministic rules decide." |
 | 0:50 | Evidence view: CERT_FACILITY_MATCH_FAILED. Actions: hold, broker task, request to the supplier (P-020). | "The licence is real, but for the Ningbo factory. The goods came from Jinhua. The agent holds the shipment and emails the supplier contact on file. Never an address from the document." |

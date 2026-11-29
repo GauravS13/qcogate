@@ -154,6 +154,7 @@ export default function HowItWorks() {
       </Card>
 
       <p className="text-xs text-slate-600">QCOGate is an investigation aid, not legal advice. It cannot approve or release a shipment.</p>
+      <p className="mt-2 text-xs text-slate-600">Built by <span className="font-semibold text-slate-800">Team Ashtavinayak</span> for Agentware 2026 (Open Track).</p>
     </>
   );
 }

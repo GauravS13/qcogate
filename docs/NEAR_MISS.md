@@ -1,6 +1,6 @@
 # My safety checks hid a broken agent: near misses from building QCOGate
 
-*Written for The Near Miss side quest, Agentware 2026. Tagging @HackathonRaptors.*
+*By Team Ashtavinayak. Written for The Near Miss side quest, Agentware 2026. Tagging @HackathonRaptors.*
 
 QCOGate is an unattended import-compliance agent for Indian importers who deal with BIS Quality Control Orders (QCOs). A supplier email lands in a sandbox inbox. An LLM with no tools extracts fields, and each value must come with a verbatim quote. Grounding code drops any value whose quote is not in the visible document text. Deterministic rules then check the real Gazette orders and the real BIS licensee list (3,239 rows), including whether the licence covers the right factory. Policy-gated actions can hold the shipment, open a broker task, or send a templated request to the supplier contact in master data.
 
