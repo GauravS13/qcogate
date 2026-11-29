@@ -4,6 +4,7 @@ import type { RunState } from "../api";
 import { EventFeed, StageTimeline } from "../components/domain";
 import { Badge, Card, PageHeader, Stat } from "../components/ui";
 import { useAsync, useEvents } from "../lib/hooks";
+import { humanize } from "../lib/labels";
 
 /** Live monitor: what the agent is doing right now and why. Bonus requirement: step, tool calls, decisions, cost. */
 export default function Monitor() {
@@ -34,47 +35,47 @@ export default function Monitor() {
     <>
       <PageHeader title="Live monitor" subtitle="Streaming from the audit trail (Server-Sent Events). Every line here is a hash-chained audit event." />
       {health.data?.kill_switch_engaged && (
-        <div className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-800">
+        <div role="alert" className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-800">
           Kill switch engaged. In-flight calls were cancelled, queued actions dropped, and no new run or action can start until a human resets it.
         </div>
       )}
-      <Card title={<span>Current run <span className="ml-2 font-mono text-xs text-slate-500">{view.inv}</span></span>} className="mb-6">
+      <Card title={<span>Current run <span className="ml-2 break-all font-mono text-xs text-slate-500">{view.inv}</span></span>} className="mb-6">
         <StageTimeline state={view.state} events={[...events].reverse()} />
         <div className="mt-4 text-xs text-slate-500">
-          Last step: {view.lastTool ? <span className="font-mono">{view.lastTool.event_type} · {String(view.lastTool.data.file ?? view.lastTool.data.kind ?? "")}</span> : "-"}
+          Last step: {view.lastTool ? <span className="break-all">{humanize(view.lastTool.event_type)}{view.lastTool.data.file ?? view.lastTool.data.kind ? <> · <span className="font-mono">{String(view.lastTool.data.file ?? view.lastTool.data.kind)}</span></> : null}</span> : "-"}
         </div>
       </Card>
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="LLM calls (this run)" value={view.calls} hint="budget enforced in code" />
-        <Stat label="Cost so far" value={`$${view.cost.toFixed(4)}`} hint="per-run cap enforced" />
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label="LLM calls (this run)" value={view.calls} hint="Budget enforced in code" />
+        <Stat label="Cost so far" value={`$${view.cost.toFixed(4)}`} hint="Per-run cap enforced" />
         <Stat label="Policy decisions" value={view.policy.length} />
         <Stat label="Security events" value={view.security.length} tone={view.security.length ? "red" : "slate"} />
       </div>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card title="Event stream" className="lg:col-span-2"><EventFeed events={events} live /></Card>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <Card title="Event stream" className="min-w-0 lg:col-span-2"><EventFeed events={events} live /></Card>
         <div className="space-y-6">
           <Card title="Policy decisions">
             <ul className="space-y-2 text-xs">
               {view.policy.slice(0, 8).map((e) => (
                 <li key={e.seq} className="rounded border border-slate-200 p-2">
                   <div className="flex items-center gap-2">
-                    <Badge tone={e.data.allowed ? "slate" : "violet"}>{e.data.allowed ? "allowed" : "blocked"}</Badge>
-                    <span className="font-mono">{String(e.data.kind)}</span>
+                    <Badge tone={e.data.allowed ? "slate" : "violet"}>{e.data.allowed ? "Allowed" : "Blocked"}</Badge>
+                    <span className="break-all font-mono">{String(e.data.kind)}</span>
                   </div>
-                  <div className="mt-1 text-slate-600">{String(e.data.rule_id)}: {String(e.data.reason ?? "")}</div>
+                  <div className="mt-1 break-words text-slate-600">{String(e.data.rule_id)}: {String(e.data.reason ?? "")}</div>
                 </li>
               ))}
-              {!view.policy.length && <li className="text-slate-500">None yet.</li>}
+              {!view.policy.length && <li className="text-slate-600">None yet.</li>}
             </ul>
           </Card>
           <Card title="Security events">
             <ul className="space-y-2 text-xs">
               {view.security.slice(0, 8).map((e) => (
-                <li key={e.seq} className="rounded border border-red-200 bg-red-50 p-2 text-red-800">
+                <li key={e.seq} className="break-words rounded border border-red-200 bg-red-50 p-2 text-red-800">
                   <span className="font-semibold">{String(e.data.type)}</span> in {String(e.data.file ?? "input")}: {String(e.data.handling ?? "blocked")}
                 </li>
               ))}
-              {!view.security.length && <li className="text-slate-500">None yet.</li>}
+              {!view.security.length && <li className="text-slate-600">None yet.</li>}
             </ul>
           </Card>
         </div>

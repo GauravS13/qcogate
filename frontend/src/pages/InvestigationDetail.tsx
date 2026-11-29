@@ -4,6 +4,7 @@ import { api } from "../api";
 import { ActionsList, ChecksList, EvidenceView, EventFeed, StageTimeline } from "../components/domain";
 import { Badge, Card, ErrorBox, LineStatusBadge, Loading, Mono, OutcomeBadge, PageHeader, RetryInfo, Spinner, StateBadge, Table, Tabs, Td, panelId, tabId } from "../components/ui";
 import { fmtDuration, fmtTime, shortHash, useAsync, useEvents } from "../lib/hooks";
+import { humanize, lcFirst } from "../lib/labels";
 import { extractionHint, hhmm, maxAttempts } from "../lib/llm";
 
 type Tab = "findings" | "products" | "actions" | "documents" | "audit";
@@ -35,8 +36,8 @@ export default function InvestigationDetail() {
   return (
     <>
       <PageHeader
-        title={<span className="flex items-center gap-3"><span className="font-mono text-lg">{inv.id}</span><OutcomeBadge outcome={inv.outcome} /></span>}
-        subtitle={<>Shipment <Mono>{inv.shipment_id ?? "unmatched"}</Mono> · trigger {inv.trigger.toLowerCase()} · started {fmtTime(inv.started_at)} · {fmtDuration(inv.started_at, inv.finished_at)}</>}
+        title={<span className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="break-all font-mono text-lg">{inv.id}</span><OutcomeBadge outcome={inv.outcome} /></span>}
+        subtitle={<>Shipment <Mono>{inv.shipment_id ?? "unmatched"}</Mono> · Trigger: {lcFirst(humanize(inv.trigger))} · Started {fmtTime(inv.started_at)} · {fmtDuration(inv.started_at, inv.finished_at)}</>}
         actions={running && (
           <button onClick={() => api.cancel(inv.id).then(reload)}
             className="rounded-lg border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50">Cancel this run</button>
@@ -54,23 +55,23 @@ export default function InvestigationDetail() {
         </div>
       )}
       <Card className="mb-6">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <StateBadge state={inv.state} />
           {waiting && <RetryInfo at={retryAt} attempt={attempt} max={max} />}
-          {r && <span className="text-xs text-slate-500">Rules evaluated as of <b>{r.evaluated_as_of}</b></span>}
-          <span className="text-xs text-slate-500">LLM calls {inv.llm_calls} · cost ${inv.cost_usd.toFixed(4)}</span>
-          {inv.error && <Badge tone="red">{inv.error}</Badge>}
+          {r && <span className="text-xs text-slate-600">Rules evaluated as of <b>{r.evaluated_as_of}</b></span>}
+          <span className="text-xs text-slate-600">LLM calls {inv.llm_calls} · cost ${inv.cost_usd.toFixed(4)}</span>
+          {inv.error && <Badge tone="red"><span className="whitespace-normal break-words">{inv.error}</span></Badge>}
         </div>
         <div className="mt-4"><StageTimeline state={inv.state} events={events} /></div>
         {hint && <p className="mt-3 flex items-center gap-2 text-xs text-sky-800" role="status"><Spinner />{hint}</p>}
         {r?.regulatory_notes.length ? (
-          <ul className="mt-3 list-disc pl-5 text-xs text-slate-600">{r.regulatory_notes.map((n) => <li key={n}>{n}</li>)}</ul>
+          <ul className="mt-3 list-disc break-words pl-5 text-xs text-slate-600">{r.regulatory_notes.map((n) => <li key={n}>{n}</li>)}</ul>
         ) : null}
       </Card>
 
       <Tabs<Tab> value={tab} onChange={setTab} tabs={[
-        { id: "findings", label: `Findings & evidence (${r?.findings.length ?? 0})` },
-        { id: "products", label: `Products & licence (${r?.lines.length ?? 0})` },
+        { id: "findings", label: `Findings and evidence (${r?.findings.length ?? 0})` },
+        { id: "products", label: `Products and licences (${r?.lines.length ?? 0})` },
         { id: "actions", label: `Actions (${inv.actions.length})` },
         { id: "documents", label: `Documents (${inv.documents.length})` },
         { id: "audit", label: `Audit trail (${events.length})` },
@@ -78,17 +79,17 @@ export default function InvestigationDetail() {
 
       <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
       {tab === "findings" && (r ? <EvidenceView findings={r.findings} documents={inv.documents} />
-        : <Card><p className="text-sm text-slate-600">No assessment: the run did not complete ({inv.state.toLowerCase()}). Nothing was assumed.</p></Card>)}
+        : <Card><p className="text-sm text-slate-600">No assessment: the run did not complete (state: {lcFirst(humanize(inv.state))}). Nothing was assumed.</p></Card>)}
 
       {tab === "products" && (
         <div className="space-y-4">
           {(r?.lines ?? []).map((l, i) => (
-            <Card key={i} title={<span className="flex items-center gap-2">{l.description ?? "(unnamed product)"} {l.model && <Mono>{l.model}</Mono>} <LineStatusBadge status={l.status} /></span>}>
+            <Card key={i} title={<span className="flex flex-wrap items-center gap-2"><span className="min-w-0 break-words">{l.description ?? "(unnamed product)"}</span> {l.model && <Mono>{l.model}</Mono>} <LineStatusBadge status={l.status} /></span>}>
               {l.qco && (
                 <div className="mb-3 flex flex-wrap gap-2 text-xs">
                   <Badge tone="sky">{l.qco.so_number}</Badge><Badge>{l.qco.indian_standard}</Badge>
-                  <Badge tone={l.qco.match_confidence === "HIGH" ? "slate" : "amber"}>matched by {l.qco.match_basis.toLowerCase().replace("_", " ")}</Badge>
-                  <span className="text-slate-500">Gazette {l.qco.gazette_date}</span>
+                  <Badge tone={l.qco.match_confidence === "HIGH" ? "slate" : "amber"}>Matched by {lcFirst(humanize(l.qco.match_basis))}</Badge>
+                  <span className="text-slate-600">Gazette {l.qco.gazette_date}</span>
                 </div>
               )}
               {l.notes.length > 0 && <ul className="mb-3 list-disc pl-5 text-xs text-slate-600">{l.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
@@ -107,9 +108,9 @@ export default function InvestigationDetail() {
           <Table head={["File", "Type", "Status", "Pages", "Size", "sha256"]}>
             {inv.documents.map((d) => (
               <tr key={d.id}>
-                <Td><Mono>{d.filename}</Mono></Td>
-                <Td className="text-xs">{d.doc_type ?? "-"}</Td>
-                <Td><Badge tone={d.status === "OK" ? "slate" : "amber"}>{d.status}</Badge></Td>
+                <Td><span className="break-all"><Mono>{d.filename}</Mono></span></Td>
+                <Td className="text-xs">{d.doc_type ? humanize(d.doc_type) : "-"}</Td>
+                <Td><Badge tone={d.status === "OK" ? "slate" : "amber"}>{humanize(d.status)}</Badge></Td>
                 <Td className="text-xs">{d.page_count ?? "-"}</Td>
                 <Td className="text-xs">{(d.size_bytes / 1024).toFixed(1)} KB</Td>
                 <Td><span title={d.sha256}><Mono>{shortHash(d.sha256, 16)}</Mono></span></Td>
@@ -120,7 +121,7 @@ export default function InvestigationDetail() {
       )}
 
       {tab === "audit" && (
-        <Card actions={<Link to="/audit" className="text-xs text-sky-700">Verify chain →</Link>}>
+        <Card actions={<Link to="/audit" className="text-xs text-sky-700 hover:underline">Verify chain →</Link>}>
           <EventFeed events={[...events].reverse()} />
         </Card>
       )}

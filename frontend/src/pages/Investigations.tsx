@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import type { Outcome } from "../api";
-import { Card, ErrorBox, Loading, OutcomeBadge, PageHeader, RetryInfo, StateBadge, Table, Td, cx } from "../components/ui";
+import { Card, Empty, ErrorBox, Loading, OutcomeBadge, PageHeader, RetryInfo, StateBadge, Table, Td, cx } from "../components/ui";
 import { maxAttempts } from "../lib/llm";
 import { fmtDuration, fmtTime, useAsync } from "../lib/hooks";
+import { humanize } from "../lib/labels";
 
 const FILTERS: (Outcome | "ALL" | "FAILED_OR_CANCELLED")[] = ["ALL", "NON_COMPLIANT", "NEEDS_REVIEW", "COMPLIANT", "FAILED_OR_CANCELLED"];
 
@@ -20,20 +21,20 @@ export default function Investigations() {
   return (
     <>
       <PageHeader title="Investigations" subtitle="One per inbound email. A failed or cancelled run produces no assessment: it never quietly counts as a pass." />
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div role="group" aria-label="Filter by assessment" className="mb-4 flex flex-wrap gap-2">
         {FILTERS.map((f) => (
-          <button key={f} onClick={() => setFilter(f)}
-            className={cx("rounded-full px-3 py-1 text-xs font-medium ring-1", filter === f ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-600 ring-slate-200")}>
-            {f.replaceAll("_", " ").toLowerCase()}
+          <button key={f} onClick={() => setFilter(f)} aria-pressed={filter === f}
+            className={cx("rounded-full px-3 py-1.5 text-xs font-medium ring-1 hover:ring-slate-400", filter === f ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-600 ring-slate-200")}>
+            {f === "FAILED_OR_CANCELLED" ? "Failed or cancelled" : f === "NON_COMPLIANT" ? "Non-compliant" : humanize(f)}
           </button>
         ))}
       </div>
-      <Card>
+      {rows.length === 0 ? <Empty>No investigations match this filter.</Empty> : <Card>
         <Table head={["Investigation", "Shipment", "State", "Assessment", "As of", "LLM calls", "Duration", "Started", "Error"]}>
           {rows.map((i) => (
             <tr key={i.id}>
-              <Td><Link className="font-mono text-xs text-sky-700 hover:underline" to={`/investigations/${i.id}`}>{i.id}</Link></Td>
-              <Td><span className="font-mono text-xs">{i.shipment_id ?? "-"}</span></Td>
+              <Td><Link className="whitespace-nowrap font-mono text-xs text-sky-700 hover:underline" to={`/investigations/${i.id}`}>{i.id}</Link></Td>
+              <Td><span className="whitespace-nowrap font-mono text-xs">{i.shipment_id ?? "-"}</span></Td>
               <Td>
                 <div className="flex flex-wrap items-center gap-2">
                   <StateBadge state={i.state} />
@@ -43,13 +44,13 @@ export default function Investigations() {
               <Td><OutcomeBadge outcome={i.outcome} /></Td>
               <Td className="text-xs">{i.evaluated_as_of ?? "-"}</Td>
               <Td className="text-xs">{i.llm_calls}</Td>
-              <Td className="text-xs">{fmtDuration(i.started_at, i.finished_at)}</Td>
-              <Td className="text-xs text-slate-500">{fmtTime(i.started_at)}</Td>
-              <Td className="max-w-xs text-xs text-red-700">{i.error ?? ""}</Td>
+              <Td className="whitespace-nowrap text-xs">{fmtDuration(i.started_at, i.finished_at)}</Td>
+              <Td className="whitespace-nowrap text-xs text-slate-600">{fmtTime(i.started_at)}</Td>
+              <Td className="min-w-40 max-w-xs break-words text-xs text-red-700">{i.error ?? ""}</Td>
             </tr>
           ))}
         </Table>
-      </Card>
+      </Card>}
     </>
   );
 }

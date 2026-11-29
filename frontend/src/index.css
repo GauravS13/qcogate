@@ -11,3 +11,14 @@
   word-break: break-word;
   font-family: var(--font-mono);
 }
+
+/* Keyboard focus is visible on every interactive element. */
+:focus-visible { outline: 2px solid #0284c7; outline-offset: 2px; }
+
+/* Touch targets: at least 40px tall on touch screens. */
+@media (pointer: coarse) {
+  button, [role="tab"], nav a { min-height: 2.5rem; }
+}
+html, body { overflow-x: hidden; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
