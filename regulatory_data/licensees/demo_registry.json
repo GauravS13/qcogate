@@ -1,0 +1,32 @@
+{
+  "source": {
+    "source_type": "SYNTHETIC_DEMO",
+    "description": "Synthetic demo registry in the format of the BIS FMCS licensee list. NOT a BIS record. Used only for the demo shipments, whose companies are fictional (all names contain DEMO).",
+    "format_reference": "https://www.services.bis.gov.in/php/BIS_2.0/fmcs/All_fmcs_list.php",
+    "retrieved_at": "2026-11-28"
+  },
+  "entries": [
+    {
+      "licence_number": "DEMO-CML-4100012345",
+      "holder_name": "DEMO Brightpan Cookware Co., Ltd.",
+      "factory_address": "No. 18 Lianhua Road, Yinzhou District, Ningbo, Zhejiang 315100, China",
+      "country": "China",
+      "indian_standard": "IS 1660:2024",
+      "products": ["Wrought aluminium kadai BP-240", "Wrought aluminium saucepan BP-200"],
+      "valid_from": "2026-02-01",
+      "valid_until": "2028-01-31",
+      "status": "Operative"
+    },
+    {
+      "licence_number": "DEMO-CML-4100067890",
+      "holder_name": "DEMO Brightpan Cookware Co., Ltd.",
+      "factory_address": "Plant 2, 9 Xingye Street, Beilun District, Ningbo, Zhejiang 315800, China",
+      "country": "China",
+      "indian_standard": "IS 14407:2023",
+      "products": ["Aluminium beverage can 330 ml BC-330"],
+      "valid_from": "2026-03-01",
+      "valid_until": "2028-02-29",
+      "status": "Operative"
+    }
+  ]
+}

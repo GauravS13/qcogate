@@ -1,0 +1,28 @@
+# secrets: never commit
+.env
+*.env.local
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# runtime data
+data/
+backend/data/
+*.sqlite3
+*.db
+
+# frontend
+frontend/node_modules/
+frontend/dist/
+
+# downloaded source files: the two official Gazette PDFs are public documents and are committed, because the
+# regulation watcher verifies records against their sha256. Third-party copies are not committed.
+regulatory_data/sources/*.pdf
+!regulatory_data/sources/so219_egazette_269388.pdf
+!regulatory_data/sources/second_order_SO5624E_egazette_277150.pdf
+regulatory_data/sources/*.xlsx
+regulatory_data/incoming/
+regulatory_data/staged/

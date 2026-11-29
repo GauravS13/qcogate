@@ -1,0 +1,40 @@
+{
+  "qco_id": "SO5624E-2026",
+  "title": "Cookware, Utensils and Cans for Foods and Beverages (Quality Control) Second Order, 2026",
+  "so_number": "S.O. 5624(E)",
+  "gazette_date": "2026-10-13",
+  "issuing_authority": "Ministry of Commerce and Industry (DPIIT), F. No. P-29026/14/2023-LEI",
+  "primary_verified": true,
+  "supersedes": ["SO219E-2026"],
+  "products": [
+    {
+      "product_key": "WROUGHT_AL_UTENSILS",
+      "description": "Wrought Aluminium Utensils",
+      "indian_standard": "IS 1660:2024",
+      "required_terms": ["aluminium|aluminum"],
+      "any_terms": ["utensil", "cookware", "kadai", "kadhai", "saucepan", "pan", "pot", "tawa", "cooker"],
+      "implementation": {"GENERAL": "2026-10-13", "SMALL": "2026-10-13", "MICRO": "2026-10-13", "DEFAULT": "2026-10-13"}
+    },
+    {
+      "product_key": "AL_BEVERAGE_CANS",
+      "description": "Aluminium cans for beverages",
+      "indian_standard": "IS 14407:2023",
+      "required_terms": ["aluminium|aluminum", "can"],
+      "any_terms": ["beverage", "drink", "soda", "beer"],
+      "implementation": {"GENERAL": "2027-04-01", "SMALL": "2027-07-01", "MICRO": "2027-10-01", "DEFAULT": "2027-04-01"}
+    }
+  ],
+  "exemptions": [
+    {"rule_id": "P1_DOMESTIC_EXPORT", "same_as": "SO219E-2026"},
+    {"rule_id": "P2_MSME_DATES", "same_as": "SO219E-2026"},
+    {"rule_id": "P3_DECLARED_STOCK", "same_as": "SO219E-2026"},
+    {"rule_id": "P4_FILLED_GOODS", "same_as": "SO219E-2026"},
+    {"rule_id": "P5_RND_200", "same_as": "SO219E-2026"}
+  ],
+  "sources": [
+    {"type": "GAZETTE", "url": "https://egazette.gov.in/WriteReadData/2026/277150.pdf", "retrieved_at": "2026-11-28T09:19:39Z",
+     "sha256": "cbb1cd2dbebd881d6f4a0106ff76af366f108439f76d948f7732e54fc1896bf4",
+     "note": "Gazette No. 5410, Extraordinary, Part II Sec 3(ii), dated 13 Oct 2026; signature timestamp 14 Oct 2026"}
+  ],
+  "notes": "IS 1660:2024 'With immediate effect' (cols 5-7), so in force from publication on 13 Oct 2026. IS 14407:2023 deferred to 1 Apr 2027 / 1 Jul 2027 / 1 Oct 2027. Adds cl.4 (penalty under the BIS Act 2016). Supersession text names 'Order 2026' without an S.O. number; QCOGate applies it to S.O. 219(E) only (the two aluminium standards it re-issues), an interpretation recorded here for review. Secondary claim of 16 Oct 2026 (SGS) is not supported by the Gazette."
+}

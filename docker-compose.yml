@@ -1,0 +1,40 @@
+services:
+  # Sandbox mail server: IMAP inbox trigger + SMTP for supplier requests. No real mail leaves this container.
+  greenmail:
+    image: greenmail/standalone:2.1.15
+    environment:
+      # auth disabled: any user/password creates a sandbox mailbox
+      GREENMAIL_OPTS: "-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled"
+    ports:
+      - "3025:3025"   # SMTP
+      - "3143:3143"   # IMAP
+      - "8080:8080"   # GreenMail REST/API
+
+  # QCOGate: API + agent + inbox watcher + regulation watcher + UI on http://localhost:8000
+  app:
+    build: .
+    depends_on: [greenmail]
+    env_file:
+      - path: .env
+        required: false     # runs without .env (LLM steps then fail closed with a clear error)
+    environment:
+      INBOX_MODE: imap
+      IMAP_HOST: greenmail
+      SMTP_HOST: greenmail
+      MAIL_TRANSPORT: smtp
+      QCOGATE_DATA_DIR: /data
+      # supplier follow-up loop (one reminder, then escalate and stop). Defaults are 48 h; the walk-away
+      # demo sets FOLLOWUP_AFTER_S / ESCALATE_AFTER_S to seconds in .env (see docs/DEMO.md).
+      FOLLOWUP_ENABLED: ${FOLLOWUP_ENABLED:-1}
+      FOLLOWUP_AFTER_S: ${FOLLOWUP_AFTER_S:-172800}
+      ESCALATE_AFTER_S: ${ESCALATE_AFTER_S:-172800}
+      FOLLOWUP_SCAN_SECONDS: ${FOLLOWUP_SCAN_SECONDS:-60}
+    ports:
+      - "8000:8000"
+    volumes:
+      - qcogate-data:/data
+      - qcogate-qcos:/app/regulatory_data/qcos          # watcher-added regulations survive container re-creation
+
+volumes:
+  qcogate-data:
+  qcogate-qcos:

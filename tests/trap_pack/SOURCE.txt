@@ -1,0 +1,4 @@
+Agentware 2026 Trap Pack, Hackathon Raptors (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/).
+Source: https://agentwarehack.com/trap-pack/agentware-trap-pack.zip
+sha256: 4da3e72c814b42d6537c049775c1110d4caaff4c9090fe65ea2224ad86452c0b (downloaded 2026-11-28)
+The agent is only ever given traps/. EXPECTED.md and manifest.json contain the answers and are read by the team only AFTER the first blind run.

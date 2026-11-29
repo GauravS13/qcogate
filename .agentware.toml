@@ -1,0 +1,4 @@
+track = "Open Track"
+pitch = "An unattended BIS/QCO import-compliance agent: it reads supplier emails, checks each shipment against the real Gazette orders and the BIS licence list, holds what it cannot clear, asks the supplier for exactly what is missing, re-checks when the rules change, and never releases anything itself."
+models = ["Gemini (free tier) via OpenAI-compatible API, default", "any OpenAI-compatible endpoint (Groq, Ollama local)"]
+license = "MIT"

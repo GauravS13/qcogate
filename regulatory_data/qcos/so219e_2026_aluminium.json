@@ -1,0 +1,39 @@
+{
+  "qco_id": "SO219E-2026",
+  "title": "Cookware, Utensils and Cans for Foods and Beverages (Quality Control) Order, 2026",
+  "so_number": "S.O. 219(E)",
+  "gazette_date": "2026-01-15",
+  "issuing_authority": "Ministry of Commerce and Industry (DPIIT), F. No. P-29026/14/2023-LEI",
+  "primary_verified": true,
+  "supersedes": [],
+  "products": [
+    {
+      "product_key": "WROUGHT_AL_UTENSILS",
+      "description": "Wrought Aluminium Utensils",
+      "indian_standard": "IS 1660:2024",
+      "required_terms": ["aluminium|aluminum"],
+      "any_terms": ["utensil", "cookware", "kadai", "kadhai", "saucepan", "pan", "pot", "tawa", "cooker"],
+      "implementation": {"GENERAL": "2026-10-01", "SMALL": "2027-01-01", "MICRO": "2027-04-01", "DEFAULT": "2026-10-01"}
+    },
+    {
+      "product_key": "AL_BEVERAGE_CANS",
+      "description": "Aluminium cans for beverages",
+      "indian_standard": "IS 14407:2023",
+      "required_terms": ["aluminium|aluminum", "can"],
+      "any_terms": ["beverage", "drink", "soda", "beer"],
+      "implementation": {"GENERAL": "2026-10-01", "SMALL": "2027-01-01", "MICRO": "2027-04-01", "DEFAULT": "2026-10-01"}
+    }
+  ],
+  "exemptions": [
+    {"rule_id": "P1_DOMESTIC_EXPORT", "text": "Provided that nothing in this order shall apply to goods or articles manufactured domestically for export:"},
+    {"rule_id": "P2_MSME_DATES", "text": "Provided further that the micro enterprise and small enterprise, as defined under the Micro, Small and Medium Enterprises Development Act, 2006 (27 of 2006) shall conform to such Indian Standards from the date specified in the corresponding entry under columns (6) and (7) of the Table respectively:"},
+    {"rule_id": "P3_DECLARED_STOCK", "text": "Provided also that nothing in this order shall apply to goods or articles domestically manufactured or imported before the date of implementation specified in the Table of this order by the manufacturer certified by the Bureau or manufacturer who has applied to the Bureau for certification or by the importer for the relevant goods and articles and such manufacturer or importer shall be permitted to sell or display or offer to sell such declared stock up to six months from the date of implementation specified in columns (5), (6) and (7) of the Table, subject to the condition that such manufacturer or importer shall make a declaration to this effect certified by a Chartered Accountant to the Bureau:"},
+    {"rule_id": "P4_FILLED_GOODS", "text": "Provided also that nothing in this order shall apply to goods or articles filled with material in any form solid, liquid or gas, when imported into India:"},
+    {"rule_id": "P5_RND_200", "text": "Provided also that nothing in this order shall apply for two hundred number of goods or articles imported for the purpose of research and development by manufacturers of cookware, utensils and cans for food and beverages per year with the condition that such imported goods and articles shall not be sold commercially and shall be disposed of as a scrap and the manufacturer shall maintain a year-wise record of such goods and articles and furnish to the Central Government."}
+  ],
+  "sources": [
+    {"type": "GAZETTE", "url": "https://egazette.gov.in/WriteReadData/2026/269388.pdf", "retrieved_at": "2026-11-28T09:19Z",
+     "sha256": "556a3b3086e9bfdb7689727322d3970abba02bea7de1e8883e4be2c878def9f6", "note": "Gazette No. 197, Part II Sec 3(ii)"}
+  ],
+  "notes": "Requires conformity with the IS and the Standard Mark under a BIS licence (Scheme-I, Schedule-II, BIS Conformity Assessment Regulations 2018). Commencement on publication. #Note: the latest IS version including amendments applies. Product keyword matching is QCOGate's heuristic; the order does not define 'wrought aluminium utensils' (scope comes from IS 1660:2024)."
+}
