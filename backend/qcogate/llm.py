@@ -193,7 +193,9 @@ class LLMClient:
         if self.mode == "replay":
             rec = self._recordings.get(rh)
             if rec is None:
-                raise LLMError("replay mode: no recorded response for this request (fails closed)")
+                raise LLMError(("replay mode: no recorded response for this document (replay covers the demo shipments and the Trap Pack; "
+                               "set LLM_BACKEND=openai_compat and LLM_API_KEY for new documents). "
+                               "Failing closed: no assessment, no actions."))
             return LLMResult(schema.model_validate(rec["parsed"]), True, rh, usage, model=rec.get("model", ""))
         if not self.s.llm_api_key and "localhost" not in self.s.llm_base_url and "127.0.0.1" not in self.s.llm_base_url:
             raise LLMError("LLM_API_KEY is not set (see .env.example), or use LLM_BACKEND=replay or a local Ollama URL")

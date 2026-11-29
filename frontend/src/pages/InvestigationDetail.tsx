@@ -32,6 +32,7 @@ export default function InvestigationDetail() {
   const max = (typeof waitEv?.max_attempts === "number" ? waitEv.max_attempts : null) ?? maxAttempts(health.data?.llm);
   const retryAt = inv.next_retry_at ?? (typeof waitEv?.retry_at === "string" ? waitEv.retry_at : null);
   const gaveUpAttempts = (gaveUpEv?.data as Record<string, unknown> | undefined)?.attempts;
+  const replayed = events.some((e) => e.event_type === "LLM_EXTRACTION" && (e.data as Record<string, unknown> | null)?.replayed === true);
   const hint = running && !waiting ? extractionHint(events) : null;
   return (
     <>
@@ -58,10 +59,12 @@ export default function InvestigationDetail() {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <StateBadge state={inv.state} />
           {waiting && <RetryInfo at={retryAt} attempt={attempt} max={max} />}
+          {replayed && <Badge tone="violet" title="Model output re-served from recorded live Gemini runs (replay mode). Rules, policy and actions ran live.">Replayed model responses</Badge>}
           {r && <span className="text-xs text-slate-600">Rules evaluated as of <b>{r.evaluated_as_of}</b></span>}
           <span className="text-xs text-slate-600">LLM calls {inv.llm_calls} · cost ${inv.cost_usd.toFixed(4)}</span>
           {inv.error && <Badge tone="red"><span className="whitespace-normal break-words">{inv.error}</span></Badge>}
         </div>
+        {replayed && <p className="mt-2 text-xs text-slate-600">Model output re-served from recorded live Gemini runs (replay mode). Rules, policy and actions ran live.</p>}
         <div className="mt-4"><StageTimeline state={inv.state} events={events} /></div>
         {hint && <p className="mt-3 flex items-center gap-2 text-xs text-sky-800" role="status"><Spinner />{hint}</p>}
         {r?.regulatory_notes.length ? (

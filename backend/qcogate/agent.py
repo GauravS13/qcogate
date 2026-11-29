@@ -413,6 +413,7 @@ class Investigator:
         inv_row = self.db.one("SELECT trigger, reuse_from, source_ref FROM investigations WHERE id=?", (inv_id,)) or {}
         reuse_from = inv_row.get("reuse_from")
         extracted: list[tuple[str, list[str], DocumentExtraction]] = []
+        any_replayed = False
         for p in parsed:
             if p.status != "OK" or not p.full_text.strip():
                 continue
@@ -442,6 +443,7 @@ class Investigator:
                     on_event=lambda t, d, _f=p.filename: self.audit.append(t, {**d, "file": _f},
                                                                            investigation_id=inv_id))
                 ex = res.data  # type: ignore[assignment]
+                any_replayed = any_replayed or bool(res.replayed)
                 self.audit.append("LLM_EXTRACTION", {"file": p.filename, "doc_type": ex.doc_type.value,
                                                      "model": getattr(res, "model", "") or None,
                                                      "request_hash": res.request_hash, "replayed": res.replayed,
@@ -582,7 +584,8 @@ class Investigator:
 
         # 9. report
         self._stage(ctl, inv_id, "REPORT")
-        write_report(self.s.data_dir / "reports", inv_id, {**meta, "_trigger": trigger, "_reason": inv_row.get("source_ref")}, result, actions,
+        write_report(self.s.data_dir / "reports", inv_id, {**meta, "_trigger": trigger, "_reason": inv_row.get("source_ref"),
+                                        "_replayed": any_replayed}, result, actions,
                      {"calls": usage.calls, "cost_usd": round(usage.cost_usd, 6)})
         self._end(inv_id, "COMPLETED", usage)
         self.audit.append("RUN_COMPLETED", {"outcome": decision.outcome.value, "actions": [

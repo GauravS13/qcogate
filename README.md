@@ -19,13 +19,14 @@ You need Docker Desktop.
 ```bash
 git clone https://github.com/GauravS13/qcogate && cd qcogate
 cp .env.example .env
-# In .env set:  LLM_BACKEND=replay   (no key needed)
+# .env already defaults to LLM_BACKEND=replay: no key, no edits needed
 # For the walk-away demo also set:  FOLLOWUP_AFTER_S=20  ESCALATE_AFTER_S=20  FOLLOWUP_SCAN_SECONDS=5
 docker compose up -d --build                                    # dashboard: http://localhost:8000
 docker compose exec app python -m qcogate.cli demo --walkaway   # one trigger, then hands off
 ```
 
 - **What replay does:** it re-serves recorded real Gemini responses for the demo shipments. It costs $0, and every trace marks it as replayed. Everything else runs live: the inbox, grounding, the rules, the policy gate, the actions, the follow-up loop, the kill switch and the audit trail.
+- **What replay covers:** the demo shipments and the Trap Pack. A document it has not recorded fails closed (no assessment, no actions) and says so.
 - **To use a live model:** set `LLM_BACKEND=openai_compat` and `LLM_API_KEY` (Gemini free tier).
 
 ## The job, and why an agent
@@ -127,7 +128,7 @@ docker compose up --build -d  # GreenMail sandbox + QCOGate (API, agent, watcher
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r backend/requirements.txt   # Windows: .venv\Scripts\pip
-cd backend && ../.venv/bin/python -m pytest -q        # 110 tests (the GreenMail test is skipped if GreenMail is not running)
+cd backend && ../.venv/bin/python -m pytest -q        # 123 tests (the GreenMail test is skipped if GreenMail is not running)
 ../.venv/bin/python -m qcogate.cli serve               # API on :8000 (INBOX_MODE=folder reads data/inbox/*.eml)
 cd ../frontend && npm ci && npm run dev                # UI on :5173 (mock data by default; VITE_DATA_SOURCE=live for the API)
 ```
