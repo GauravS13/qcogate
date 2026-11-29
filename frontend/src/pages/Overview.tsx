@@ -21,7 +21,7 @@ export default function Overview() {
   return (
     <>
       <PageHeader title="Overview" subtitle="Shipment documents arrive by email; QCOGate investigates unattended and holds anything it cannot clear." />
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div data-tour="overview-stats" className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Open shipments" value={ship.data.filter((s) => s.status !== "RELEASED").length} />
         <Stat label="On hold" value={held.length} tone={held.length ? "red" : "slate"} hint="Only a human can release" />
         <Stat label="Need human review" value={review} tone={review ? "amber" : "slate"} />

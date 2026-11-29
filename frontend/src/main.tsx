@@ -5,6 +5,7 @@ import "./index.css";
 import Layout from "./components/Layout";
 import Audit from "./pages/Audit";
 import InvestigationDetail from "./pages/InvestigationDetail";
+import HowItWorks from "./pages/HowItWorks";
 import Investigations from "./pages/Investigations";
 import Monitor from "./pages/Monitor";
 import Overview from "./pages/Overview";
@@ -27,6 +28,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="tasks" element={<Tasks />} />
           <Route path="regulations" element={<Regulations />} />
           <Route path="audit" element={<Audit />} />
+          <Route path="how-it-works" element={<HowItWorks />} />
           <Route path="trap-pack" element={<TrapPack />} />
           <Route path="*" element={<p className="text-sm text-slate-500">Page not found.</p>} />
         </Route>

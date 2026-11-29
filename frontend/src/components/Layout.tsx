@@ -6,6 +6,8 @@ import { mockResetKill } from "../api/mock";
 import { useAsync } from "../lib/hooks";
 import { plural } from "../lib/labels";
 import { llmChipStatus } from "../lib/llm";
+import { hasSeenTour, tourSuppressed } from "../lib/tour";
+import Tour from "./Tour";
 import { Badge, Countdown, cx } from "./ui";
 
 const NAV = [
@@ -16,6 +18,7 @@ const NAV = [
   { to: "/tasks", label: "Broker tasks" },
   { to: "/regulations", label: "Regulations" },
   { to: "/audit", label: "Audit trail" },
+  { to: "/how-it-works", label: "How it works" },
   { to: "/trap-pack", label: "Trap Pack" },
 ];
 
@@ -90,7 +93,7 @@ function LlmChip() {
   }, [open]);
   if (!health.data) return null;
   return (
-    <div ref={wrap} className="relative"
+    <div ref={wrap} data-tour="llm" className="relative"
       onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
       onBlur={(e) => { if (!wrap.current?.contains(e.relatedTarget as Node)) setOpen(false); }}>
       <button type="button" aria-expanded={open} aria-controls={popId} aria-haspopup="true"
@@ -157,9 +160,13 @@ function Brand() {
   );
 }
 
-function SideInfo({ health }: { health: Health | null }) {
+function SideInfo({ health, onTour }: { health: Health | null; onTour: (el: HTMLElement) => void }) {
   return (
     <div className="mt-8 space-y-1 px-5 pb-6 text-xs text-slate-500">
+      <button type="button" onClick={(e) => onTour(e.currentTarget)}
+        className="mb-3 block w-full rounded-md border border-slate-300 px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">
+        Take the tour
+      </button>
       <div>Data: <Badge tone={api.kind === "mock" ? "violet" : "emerald"}>{api.kind === "mock" ? "Mock data" : "Live API"}</Badge></div>
       {health && <>
         <div>Inbox: {health.inbox_mode}, polled every {health.poll_interval_s}s</div>
@@ -170,7 +177,7 @@ function SideInfo({ health }: { health: Health | null }) {
 }
 
 /** Mobile navigation sheet: a modal dialog. Escape closes it, focus moves in on open and returns to the menu button on close. */
-function MobileNav({ id, open, onClose, health }: { id: string; open: boolean; onClose: () => void; health: Health | null }) {
+function MobileNav({ id, open, onClose, health, onTour }: { id: string; open: boolean; onClose: () => void; health: Health | null; onTour: (el: HTMLElement) => void }) {
   const panel = useRef<HTMLDivElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -203,7 +210,7 @@ function MobileNav({ id, open, onClose, health }: { id: string; open: boolean; o
           </button>
         </div>
         <NavList onNavigate={onClose} />
-        <SideInfo health={health} />
+        <SideInfo health={health} onTour={onTour} />
       </div>
     </div>
   );
@@ -215,15 +222,23 @@ export default function Layout() {
   const menuBtn = useRef<HTMLButtonElement>(null);
   const navId = useId();
   const closeMenu = () => { setMenuOpen(false); setTimeout(() => menuBtn.current?.focus(), 0); };
+  const [tourOpen, setTourOpen] = useState(false);
+  const tourTrigger = useRef<HTMLElement | null>(null);
+  const startTour = (trigger: HTMLElement | null) => { tourTrigger.current = trigger; setTourOpen(true); };
+  // Auto-open once on the first visit, unless the URL has tour=off (see lib/tour.ts).
+  useEffect(() => {
+    if (!hasSeenTour() && !tourSuppressed()) startTour(null);
+  }, []);
   const runs = health.data ? plural(health.data.active_runs.length, "active run") : "Connecting…";
   return (
     <div className="flex min-h-screen">
       <aside className="hidden w-56 shrink-0 border-r border-slate-200 bg-white md:block">
         <div className="px-5 py-5"><Brand /></div>
         <NavList />
-        <SideInfo health={health.data} />
+        <SideInfo health={health.data} onTour={startTour} />
       </aside>
-      <MobileNav id={navId} open={menuOpen} onClose={closeMenu} health={health.data} />
+      <MobileNav id={navId} open={menuOpen} onClose={closeMenu} health={health.data}
+        onTour={() => { setMenuOpen(false); startTour(menuBtn.current); }} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 bg-white/95 px-4 py-2 backdrop-blur sm:px-6 sm:py-3">
           <div className="order-1 flex min-w-0 flex-1 items-center gap-2">
@@ -235,7 +250,7 @@ export default function Layout() {
             <span className="text-base font-bold tracking-tight md:hidden">QCOGate</span>
             <span className="hidden text-sm text-slate-600 md:inline" role="status">{runs}</span>
           </div>
-          <div className="order-2 flex min-w-0 items-center md:order-3"><KillSwitch /></div>
+          <div data-tour="stop" className="order-2 flex min-w-0 items-center md:order-3"><KillSwitch /></div>
           <div className="order-3 flex w-full min-w-0 items-center justify-between gap-2 md:order-2 md:w-auto">
             <span className="text-xs text-slate-600 md:hidden" role="status">{runs}</span>
             <LlmChip />
@@ -246,6 +261,7 @@ export default function Layout() {
           QCOGate is an investigation aid, not legal advice or customs clearance. It cannot approve or release a shipment.
         </footer>
       </div>
+      {tourOpen && <Tour returnFocus={tourTrigger.current} onClose={() => setTourOpen(false)} />}
     </div>
   );
 }

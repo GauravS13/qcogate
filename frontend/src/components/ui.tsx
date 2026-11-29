@@ -108,9 +108,9 @@ export function LineStatusBadge({ status }: { status: LineStatus }) {
   return <Badge tone={tone[status]}>{humanize(status)}</Badge>;
 }
 
-export function Card({ title, actions, children, className }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ title, actions, children, className, tour }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; tour?: string }) {
   return (
-    <section className={cx("min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm", className)}>
+    <section data-tour={tour} className={cx("min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm", className)}>
       {(title || actions) && (
         <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-100 px-4 py-3">
           <h2 className="min-w-0 break-words text-sm font-semibold text-slate-800">{title}</h2>

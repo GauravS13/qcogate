@@ -52,7 +52,7 @@ export default function Monitor() {
         <Stat label="Security events" value={view.security.length} tone={view.security.length ? "red" : "slate"} />
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card title="Event stream" className="min-w-0 lg:col-span-2"><EventFeed events={events} live /></Card>
+        <Card tour="monitor-feed" title="Event stream" className="min-w-0 lg:col-span-2"><EventFeed events={events} live /></Card>
         <div className="space-y-6">
           <Card title="Policy decisions">
             <ul className="space-y-2 text-xs">

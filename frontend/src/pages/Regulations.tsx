@@ -40,7 +40,7 @@ export default function Regulations() {
           ))}
         </ol>
       </Card>}
-      <div className="space-y-6">
+      <div data-tour="regulations" className="space-y-6">
         {sorted.map((r) => (
           <Card key={r.qco_id} title={<span>{r.so_number} <span className="ml-2 break-all text-xs font-normal text-slate-500">{r.qco_id}</span></span>}>
             <Table head={["Product", "Indian Standard", "General", "Small", "Micro"]}>

@@ -77,7 +77,7 @@ export default function InvestigationDetail() {
         { id: "audit", label: `Audit trail (${events.length})` },
       ]} />
 
-      <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
+      <div data-tour="findings" role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
       {tab === "findings" && (r ? <EvidenceView findings={r.findings} documents={inv.documents} />
         : <Card><p className="text-sm text-slate-600">No assessment: the run did not complete (state: {lcFirst(humanize(inv.state))}). Nothing was assumed.</p></Card>)}
 

@@ -48,6 +48,8 @@ Watch the whole loop with one command: `docker compose exec app python -m qcogat
 
 The **demo shipment** has a valid licence for the wrong factory (Ningbo vs Jinhua). The result is NON_COMPLIANT, a hold, a broker task and a supplier request.
 
+**New here?** On the first visit, the dashboard opens a 1-minute guided tour of the product. Reopen it any time with **Take the tour** in the menu. The **How it works** page explains the whole pipeline, from supplier email to the human-only release.
+
 ## Quick start (Docker, about 10 minutes)
 
 You need Docker Desktop.

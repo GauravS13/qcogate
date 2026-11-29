@@ -13,7 +13,7 @@ export default function Audit() {
     <>
       <PageHeader title="Audit trail"
         subtitle="Append-only, hash-chained: hash_n = SHA256(prev_hash || canonical_json(event_n)). Editing or removing any event breaks the chain at that point." />
-      <Card className="mb-6" title="Chain verification" actions={<button className="py-1 text-xs text-sky-700 underline" onClick={v.reload}>Re-verify</button>}>
+      <Card tour="audit-verify" className="mb-6" title="Chain verification" actions={<button className="py-1 text-xs text-sky-700 underline" onClick={v.reload}>Re-verify</button>}>
         <div className="flex flex-wrap items-center gap-4">
           {r.ok ? <Badge tone="emerald">Chain intact</Badge> : <Badge tone="red">Chain broken{r.broken_at_seq ? ` at event ${r.broken_at_seq}` : ""}</Badge>}
           <span className="text-sm text-slate-600">{r.checked === 1 ? "1 event checked" : `${r.checked} events checked`}</span>

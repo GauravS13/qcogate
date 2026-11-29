@@ -29,7 +29,7 @@ export default function Investigations() {
           </button>
         ))}
       </div>
-      {rows.length === 0 ? <Empty>No investigations match this filter.</Empty> : <Card>
+      {rows.length === 0 ? <Empty>No investigations match this filter.</Empty> : <Card tour="investigations">
         <Table head={["Investigation", "Shipment", "State", "Assessment", "As of", "LLM calls", "Duration", "Started", "Error"]}>
           {rows.map((i) => (
             <tr key={i.id}>

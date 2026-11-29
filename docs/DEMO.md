@@ -15,7 +15,7 @@ Keep it to one story: a container stuck at port, an agent that follows through, 
    FOLLOWUP_SCAN_SECONDS=5
    ```
 2. Start from a fresh sandbox: `docker compose down -v && docker compose up -d --build`.
-3. Open http://localhost:8000/#/monitor in one half of the screen and a terminal in the other.
+3. Open http://localhost:8000/#/monitor?tour=off in one half of the screen and a terminal in the other. `tour=off` stops the first-visit walkthrough from popping up mid-recording.
 
 | Time | On screen | Voice-over |
 |---|---|---|

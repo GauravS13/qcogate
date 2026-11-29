@@ -14,7 +14,7 @@ export default function Tasks() {
     <>
       <PageHeader title="Broker tasks" subtitle="Evidence packs the agent prepares for a licensed customs broker or compliance reviewer." />
       {data.length === 0 ? <Empty>No broker tasks yet.</Empty> : (
-        <div className="space-y-3">
+        <div data-tour="tasks" className="space-y-3">
           {data.map((t) => (
             <Card key={t.id}
               title={<span className="flex flex-wrap items-center gap-2"><span className="min-w-0 break-words">{t.title}</span> <OutcomeBadge outcome={t.body.outcome ?? null} /></span>}
