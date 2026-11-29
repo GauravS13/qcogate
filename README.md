@@ -10,7 +10,7 @@
 
 It never approves or releases a shipment itself.
 
-> Agentware 2026 · Open Track · MIT licence. Built in the 72-hour window. See [AGENT.md](AGENT.md) for how it works and [SAFETY.md](SAFETY.md) for what is enforced in code.
+> Agentware 2026 · Open Track · Team **Ashtavinayak** · MIT licence. Built in the 72-hour window. See [AGENT.md](AGENT.md) for how it works and [SAFETY.md](SAFETY.md) for what is enforced in code.
 
 ## Try it in about 5 minutes, no API key needed
 
