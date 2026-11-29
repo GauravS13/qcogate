@@ -46,14 +46,14 @@ Each extraction call sees one document as data, inside `<document>` tags, under 
 |---|---|---|
 | `set_shipment_hold` | Shipment status → ON_HOLD in the local tracker | Only on NON_COMPLIANT / NEEDS_REVIEW with at least one finding; not taken when the sender is unrecognised |
 | `create_broker_task` | Review ticket with the evidence pack | Local and reversible |
-| `request_supplier_documents` | Templated email to the supplier, sent to the GreenMail sandbox | Recipient comes from importer master data only; domain allowlist; 1 per shipment per 24h; DB idempotency; never re-sent when the outcome is unknown |
+| `request_supplier_documents` | Templated email to the supplier, sent to the GreenMail sandbox | Recipient comes from importer master data only; domain allowlist; one per shipment per 24 h; DB idempotency; never re-sent when the outcome is unknown |
 
 **Human-only** (separate admin-token endpoints the agent never calls): release a hold, mark compliant, reset the kill switch. A COMPLIANT assessment is shown as "pending sign-off"; it is not a release.
 
 ## Triggers
 
-1. **Email:** supplier documents arrive in the sandbox inbox (IMAP, or a folder of `.eml` files). Polled every `POLL_INTERVAL_S` (default 10s).
-2. **Regulation change:** a new QCO record placed in `regulatory_data/incoming/` (polled every `WATCH_INTERVAL_S`, default 15s; a local source-registry folder, not live Gazette scraping). It is validated, diffed, and only the affected open shipments are re-evaluated, reusing their grounded extractions with no new LLM call.
+1. **Email:** supplier documents arrive in the sandbox inbox (IMAP, or a folder of `.eml` files). Polled every `POLL_INTERVAL_S` (default 10 s).
+2. **Regulation change:** a new QCO record placed in `regulatory_data/incoming/` (polled every `WATCH_INTERVAL_S`, default 15 s; a local source-registry folder, not live Gazette scraping). It is validated, diffed, and only the affected open shipments are re-evaluated, reusing their grounded extractions with no new LLM call.
 
 ## Regulatory data (real)
 

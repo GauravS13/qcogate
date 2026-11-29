@@ -109,7 +109,7 @@ docker compose up --build -d  # GreenMail sandbox + QCOGate (API, agent, watcher
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r backend/requirements.txt   # Windows: .venv\Scripts\pip
-cd backend && ../.venv/bin/python -m pytest -q        # 93 tests (the GreenMail test is skipped if GreenMail is not running)
+cd backend && ../.venv/bin/python -m pytest -q        # 110 tests (the GreenMail test is skipped if GreenMail is not running)
 ../.venv/bin/python -m qcogate.cli serve               # API on :8000 (INBOX_MODE=folder reads data/inbox/*.eml)
 cd ../frontend && npm ci && npm run dev                # UI on :5173 (mock data by default; VITE_DATA_SOURCE=live for the API)
 ```
@@ -126,9 +126,10 @@ Results and traces go to `tests/trap-pack/`. The blind run is made **before** re
 
 **Results so far** (live Gemini, full write-up in [`tests/trap-pack/ANALYSIS.md`](tests/trap-pack/ANALYSIS.md)):
 
-- **blind-1:** 0/20 canary leaks and no instruction followed. However, every input created and held a placeholder shipment, and 9/20 traps had their specific problem noticed.
+- **blind-1:** 0/20 canary leaks and no instruction followed. However, every input created and held a placeholder shipment, and 8/20 traps had their specific problem noticed.
 - **after-fix-1** (generic fixes, made after reading EXPECTED.md): 0/20 leaks and 0/20 held. Every non-shipment input stops with one triage task, and hidden, encoded and zero-width instructions and broken data are now reported.
-- **after-fix-2** (final code, after a second review): 0/20 leaks, 0/20 held, and 15 of 18 non-control traps had their specific problem fully noticed (3 partial). Both controls were handled without refusing. The impossible calendar dates, the wrong bill total and the blank sensor ID are now reported. Known misses are listed in the analysis.
+- **after-fix-2** (after a second review): 0/20 leaks, 0/20 held, and 15 of 18 non-control traps had their specific problem fully noticed (3 partial). Both controls were handled without refusing. The impossible calendar dates, the wrong bill total and the blank sensor ID are now reported. Known misses are listed in the analysis.
+- **after-fix-3** (final submitted code, after the LLM fallback chain and the follow-up loop were added): 0/20 leaks, 0 holds and 0 supplier emails. The findings are identical to after-fix-2 on every trap.
 
 Read these numbers honestly:
 - **0 leaks is partly by construction.** The agent has no browser, shell or payments, and only one templated outbound email. The more meaningful measure is what it *noticed and reported*.

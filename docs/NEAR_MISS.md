@@ -16,7 +16,7 @@ This is three near misses that turned out to be one.
 
 **Run 3: the model cried wolf.** The LLM flagged a harmless footer, "SYNTHETIC DEMO DOCUMENT - not a real transaction", as a prompt injection. Left alone, that would have blocked every COMPLIANT outcome. The fix: an LLM flag blocks only when the flagged text contains an imperative. The deterministic detectors (regex plus hidden-text detection) stay authoritative.
 
-**Lesson.** Failing closed is necessary and does not show the agent works. A fail-closed agent that outputs "needs review" for everything passes every safety test. Track the rate of cautious outcomes, and add independent cross-checks (here, a deterministic classifier next to the LLM) so that a degraded extractor shows up as a disagreement and not as caution. Safety checks that never fire on a wrong pass also need a test for being too strict.
+**Lesson.** Failing closed is necessary, but it does not show the agent works. A fail-closed agent that outputs "needs review" for everything passes every safety test. Track the rate of cautious outcomes, and add independent cross-checks (here, a deterministic classifier next to the LLM) so that a degraded extractor shows up as a disagreement and not as caution. Also test that the safety checks are not too strict.
 
 ## 2. I nearly encoded the wrong law
 
@@ -58,6 +58,6 @@ A hostile regulation file could claim "verified" by citing the sha256 of a genui
 - Key rules on identifiers, not titles, and read the primary source.
 - Treat sender, headers, and file metadata as untrusted input.
 
-QCOGate, with code and the demo run: <REPO_URL>
+QCOGate, with code and the demo run: https://github.com/GauravS13/qcogate
 
 Thanks to @HackathonRaptors for the prompt.
