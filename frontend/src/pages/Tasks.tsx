@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
+import { ReleaseButton } from "../components/ReleaseButton";
 import { Badge, Card, Empty, ErrorBox, Loading, Mono, OutcomeBadge, PageHeader, SeverityBadge } from "../components/ui";
 import { fmtTime, useAsync } from "../lib/hooks";
 import { humanize } from "../lib/labels";
@@ -29,6 +30,9 @@ export default function Tasks() {
                 <span>{fmtTime(t.created_at)}</span>
                 <span>Rules evaluated as of {t.body.evaluated_as_of ?? "-"}</span>
               </div>
+              {t.status === "OPEN" && t.title.startsWith("Release candidate") && t.shipment_id !== "UNASSIGNED" && (
+                <ReleaseButton shipmentId={t.shipment_id} assessment={t.body.outcome} onReleased={reload} />
+              )}
               <button className="mt-3 py-1 text-xs text-sky-700 underline" aria-expanded={open === t.id} onClick={() => setOpen(open === t.id ? null : t.id)}>
                 {open === t.id ? "Hide findings" : "Show findings"} ({t.body.findings?.length ?? 0})
               </button>

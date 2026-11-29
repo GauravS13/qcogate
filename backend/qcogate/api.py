@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Header, HTTPException, Request
+from pydantic import BaseModel
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -67,7 +68,9 @@ def _require_admin(token: str | None, request: Request) -> None:
     expected = _app().settings.admin_token
     if not expected:
         raise HTTPException(403, "human-only endpoints are disabled: set ADMIN_TOKEN")
-    if not token or not hmac.compare_digest(token, expected):
+    # compare bytes: str compare_digest raises on non-ASCII header values (latin-1 decoded by Starlette)
+    if not token or not hmac.compare_digest(token.encode("utf-8", "surrogateescape"),
+                                            expected.encode("utf-8", "surrogateescape")):
         raise HTTPException(401, "admin token required")
     origin = request.headers.get("origin")
     if origin:
@@ -125,6 +128,15 @@ def page_text(doc_id: str, page_no: int):
 @api.get("/api/shipments")
 def shipments():
     return _app().db.query("SELECT * FROM shipments ORDER BY id")
+
+
+@api.get("/api/shipments/{shipment_id}/journey")
+def shipment_journey(shipment_id: str):
+    from qcogate.journey import build_journey
+    j = build_journey(_app().db, shipment_id)
+    if j is None:
+        raise HTTPException(404, "unknown shipment")
+    return j
 
 
 @api.get("/api/broker-tasks")
@@ -240,16 +252,20 @@ async def kill_reset(request: Request, x_admin_token: str | None = Header(defaul
     return {"engaged": False}
 
 
+class ReleaseBody(BaseModel):
+    note: str = ""
+    override: bool = False
+
+
 @api.post("/api/human/shipments/{shipment_id}/release")
-def release(shipment_id: str, request: Request, note: str = "", x_admin_token: str | None = Header(default=None)):
+def release(shipment_id: str, request: Request, body: ReleaseBody | None = None, note: str = "",
+            override: bool = False, x_admin_token: str | None = Header(default=None)):
+    """The reason travels in a JSON body (kept out of URLs and access logs). The query form is still accepted."""
     _require_admin(x_admin_token, request)
-    a = _app()
-    cur = a.db.execute("UPDATE shipments SET status='RELEASED', hold_reason=NULL, updated_at=? WHERE id=?",
-                       (utcnow(), shipment_id))
-    if cur.rowcount == 0:
-        raise HTTPException(404)
-    a.audit.append("HUMAN_RELEASED_SHIPMENT", {"shipment_id": shipment_id, "note": note[:500]}, actor="HUMAN_ADMIN")
-    return {"released": shipment_id}
+    from .human import release_shipment
+    if body is not None:
+        note, override = body.note, body.override
+    return release_shipment(_app(), shipment_id, note, override=override)
 
 
 # ---- frontend (built Vite app), mounted last ---------------------------------------------------------

@@ -38,7 +38,7 @@ export default function InvestigationDetail() {
     <>
       <PageHeader
         title={<span className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="break-all font-mono text-lg">{inv.id}</span><OutcomeBadge outcome={inv.outcome} /></span>}
-        subtitle={<>Shipment <Mono>{inv.shipment_id ?? "unmatched"}</Mono> · Trigger: {lcFirst(humanize(inv.trigger))} · Started {fmtTime(inv.started_at)} · {fmtDuration(inv.started_at, inv.finished_at)}</>}
+        subtitle={<>Shipment {inv.shipment_id ? <Link to={`/shipments/${encodeURIComponent(inv.shipment_id)}`} className="underline" title="View shipment journey"><Mono>{inv.shipment_id}</Mono></Link> : <Mono>unmatched</Mono>} · Trigger: {lcFirst(humanize(inv.trigger))} · Started {fmtTime(inv.started_at)} · {fmtDuration(inv.started_at, inv.finished_at)}</>}
         actions={running && (
           <button onClick={() => api.cancel(inv.id).then(reload)}
             className="rounded-lg border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50">Cancel this run</button>

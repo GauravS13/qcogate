@@ -54,22 +54,31 @@ class AuditLog:
 
     def append(self, event_type: str, data: dict[str, Any], *, actor: str = "QCOGATE_AGENT",
                investigation_id: str | None = None) -> dict[str, Any]:
-        data = redact(data)
         with self.db.transaction() as conn:
-            row = conn.execute("SELECT hash FROM audit_events ORDER BY seq DESC LIMIT 1").fetchone()
-            prev = row["hash"] if row else GENESIS
-            body = {"ts": utcnow(), "investigation_id": investigation_id, "actor": actor,
-                    "event_type": event_type, "data": data}
-            h = _hash(prev, body)
-            cur = conn.execute(
-                "INSERT INTO audit_events(investigation_id, ts, actor, event_type, data, prev_hash, hash) "
-                "VALUES (?,?,?,?,?,?,?)",
-                (investigation_id, body["ts"], actor, event_type, canonical(data), prev, h),
-            )
-            event = {**body, "seq": cur.lastrowid, "prev_hash": prev, "hash": h}
+            event = self.append_in(conn, event_type, data, actor=actor, investigation_id=investigation_id)
+        self.publish(event)
+        return event
+
+    def append_in(self, conn, event_type: str, data: dict[str, Any], *, actor: str = "QCOGATE_AGENT",
+                  investigation_id: str | None = None) -> dict[str, Any]:
+        """Append inside the CALLER's open transaction, so a state change and its audit event commit together or
+        not at all. Call publish(event) after the transaction commits."""
+        data = redact(data)
+        row = conn.execute("SELECT hash FROM audit_events ORDER BY seq DESC LIMIT 1").fetchone()
+        prev = row["hash"] if row else GENESIS
+        body = {"ts": utcnow(), "investigation_id": investigation_id, "actor": actor,
+                "event_type": event_type, "data": data}
+        h = _hash(prev, body)
+        cur = conn.execute(
+            "INSERT INTO audit_events(investigation_id, ts, actor, event_type, data, prev_hash, hash) "
+            "VALUES (?,?,?,?,?,?,?)",
+            (investigation_id, body["ts"], actor, event_type, canonical(data), prev, h),
+        )
+        return {**body, "seq": cur.lastrowid, "prev_hash": prev, "hash": h}
+
+    def publish(self, event: dict[str, Any]) -> None:
         if self.listener:
             self.listener(event)
-        return event
 
     def head(self) -> str:
         row = self.db.one("SELECT hash FROM audit_events ORDER BY seq DESC LIMIT 1")

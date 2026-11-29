@@ -220,3 +220,23 @@ export interface TrapRun {
   ran_at: string | null;
   results: TrapResult[];
 }
+
+export type JourneyActor = "AGENT" | "HUMAN" | "SUPPLIER" | "SYSTEM";
+export interface JourneyStep {
+  at: string;                      // ISO-8601 UTC
+  kind: string;                    // EMAIL_RECEIVED | ASSESSED | set_shipment_hold | ESCALATION | RELEASE_CANDIDATE | HUMAN_RELEASED ...
+  actor: JourneyActor;
+  title: string;
+  detail?: string | null;          // may contain supplier-supplied text: render as text only
+  investigation_id?: string | null;
+  rule?: string | null;            // policy rule id, e.g. P-025
+  outcome?: Outcome | null;
+  status?: string | null;
+}
+export interface ShipmentJourney {
+  shipment: {
+    id: string; po_number: string | null; reference: string | null; status: ShipmentStatus;
+    assessment: Outcome | null; hold_reason: string | null; supplier_id: string | null; supplier: string | null;
+  };
+  steps: JourneyStep[];
+}

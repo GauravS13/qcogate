@@ -104,7 +104,7 @@ def test_regulations_and_trap_runs_endpoints(settings, monkeypatch):
         assert isinstance(client.get("/api/trap-runs").json(), list)
         assert client.post("/api/human/shipments/SHP-1142/release").status_code == 401   # no admin token
         r = client.post("/api/human/shipments/SHP-1142/release", headers={"X-Admin-Token": "test-admin"})
-        assert r.status_code == 200
+        assert r.status_code == 409   # hardened: only an ON_HOLD shipment can be released (see test_human_release.py)
         assert client.post("/api/kill?reason=x", headers={"Origin": "https://evil.example"}).status_code == 403
         k = client.post("/api/kill?reason=test").json()
         assert k["engaged"] is True and client.get("/api/health").json()["kill_switch_engaged"] is True

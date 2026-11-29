@@ -10,6 +10,7 @@ import Investigations from "./pages/Investigations";
 import Monitor from "./pages/Monitor";
 import Overview from "./pages/Overview";
 import Regulations from "./pages/Regulations";
+import ShipmentJourney from "./pages/ShipmentJourney";
 import Shipments from "./pages/Shipments";
 import Tasks from "./pages/Tasks";
 import TrapPack from "./pages/TrapPack";
@@ -25,6 +26,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="investigations" element={<Investigations />} />
           <Route path="investigations/:id" element={<InvestigationDetail />} />
           <Route path="shipments" element={<Shipments />} />
+          <Route path="shipments/:id" element={<ShipmentJourney />} />
           <Route path="tasks" element={<Tasks />} />
           <Route path="regulations" element={<Regulations />} />
           <Route path="audit" element={<Audit />} />

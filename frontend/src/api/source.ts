@@ -1,5 +1,5 @@
 import type {
-  AuditEvent, AuditVerify, BrokerTask, Health, InvestigationDetail, InvestigationSummary, QcoRecord, Shipment, TrapRun,
+  AuditEvent, AuditVerify, BrokerTask, Health, InvestigationDetail, InvestigationSummary, QcoRecord, Shipment, ShipmentJourney, TrapRun,
 } from "./types";
 
 /** Everything a page can ask for. Two implementations: live (FastAPI) and mock (built-in data). */
@@ -10,6 +10,7 @@ export interface DataSource {
   investigation(id: string): Promise<InvestigationDetail>;
   pageText(documentId: string, pageNo: number): Promise<string>;
   shipments(): Promise<Shipment[]>;
+  shipmentJourney(id: string): Promise<ShipmentJourney>;
   brokerTasks(): Promise<BrokerTask[]>;
   auditVerify(): Promise<AuditVerify>;
   regulations(): Promise<QcoRecord[]>;

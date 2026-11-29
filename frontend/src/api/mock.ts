@@ -3,7 +3,7 @@
 import type { DataSource } from "./source";
 import type {
   ActionRow, AuditEvent, BrokerTask, DocumentRow, Finding, Health, InvestigationDetail, InvestigationSummary, LlmHealth,
-  QcoRecord, Shipment, TrapRun,
+  QcoRecord, Shipment, ShipmentJourney, TrapRun,
 } from "./types";
 
 const h = (seed: string) => {
@@ -243,6 +243,53 @@ const SHIPMENTS: Shipment[] = [
     created_at: "2026-11-20T09:00:00Z", updated_at: "2026-11-28T10:31:29Z" },
 ];
 
+// The whole autonomy loop for SHP-1142: email -> held -> asked -> reminder -> STOPPED -> corrected reply -> release candidate.
+const JOURNEYS: Record<string, ShipmentJourney> = {
+  "SHP-1142": {
+    shipment: { id: "SHP-1142", po_number: "PO-2026-1142", reference: "Wrought aluminium cookware (kadai)", status: "ON_HOLD",
+                assessment: "COMPLIANT", hold_reason: "QCOGate NON_COMPLIANT: CERT_FACILITY_MATCH_FAILED",
+                supplier_id: "SUP-DEMO-BRIGHTPAN", supplier: SUP },
+    steps: [
+      { at: "2026-11-28T10:02:00Z", kind: "EMAIL_RECEIVED", actor: "SUPPLIER", title: "Email received", investigation_id: INV_A,
+        detail: "From export@brightpan.sandbox.test: Shipment documents PO-2026-1142" },
+      { at: "2026-11-28T10:02:35Z", kind: "ASSESSED", actor: "AGENT", title: "Assessed: non-compliant", investigation_id: INV_A,
+        outcome: "NON_COMPLIANT", detail: "The licence covers the Ningbo plant, but the goods were made at Jinhua." },
+      { at: "2026-11-28T10:02:36Z", kind: "set_shipment_hold", actor: "AGENT", title: "Shipment held", investigation_id: INV_A,
+        rule: "P-010", status: "COMPLETED", detail: "QCOGate NON_COMPLIANT: CERT_FACILITY_MATCH_FAILED" },
+      { at: "2026-11-28T10:02:37Z", kind: "BROKER_TASK", actor: "AGENT", title: `Review NON_COMPLIANT assessment (${INV_A})`,
+        investigation_id: INV_A, rule: "P-030", status: "COMPLETED", detail: "Task open" },
+      { at: "2026-11-28T10:02:38Z", kind: "request_supplier_documents", actor: "AGENT", title: "Documents requested from supplier",
+        investigation_id: INV_A, rule: "P-020", status: "COMPLETED", detail: missingItem },
+      { at: "2026-11-30T11:03:00Z", kind: "FOLLOWUP_DUE", actor: "SYSTEM", title: "Supplier silent: follow-up due",
+        investigation_id: INV_A, rule: "P-025", detail: "No reply after 49 h" },
+      { at: "2026-11-30T11:03:02Z", kind: "send_supplier_reminder", actor: "AGENT", title: "One reminder sent",
+        investigation_id: INV_A, rule: "P-025", status: "COMPLETED" },
+      { at: "2026-12-02T12:05:00Z", kind: "ESCALATION", actor: "AGENT", title: "ESCALATION: supplier silent after request and one reminder (SHP-1142)",
+        investigation_id: INV_A, rule: "P-026", status: "COMPLETED", detail: "Task open" },
+      { at: "2026-12-02T12:05:01Z", kind: "FOLLOWUP_STOPPED", actor: "AGENT", title: "STOPPED: agent will send nothing more, a person decides",
+        investigation_id: INV_A, detail: "supplier silent after request and one reminder" },
+      { at: "2026-12-03T09:40:00Z", kind: "EMAIL_RECEIVED", actor: "SUPPLIER", title: "Email received", investigation_id: INV_B,
+        detail: "From export@brightpan.sandbox.test: Re: Shipment documents PO-2026-1142 (corrected licence)" },
+      { at: "2026-12-03T09:40:03Z", kind: "SUPPLIER_REPLY", actor: "SUPPLIER", title: "Supplier replied", investigation_id: INV_B,
+        detail: "follow-up timer stopped; the reply is assessed from scratch" },
+      { at: "2026-12-03T09:40:31Z", kind: "ASSESSED", actor: "AGENT", title: "Assessed: looks compliant (not a release)",
+        investigation_id: INV_B, outcome: "COMPLIANT" },
+      { at: "2026-12-03T09:40:32Z", kind: "RELEASE_CANDIDATE", actor: "AGENT",
+        title: "Release candidate: verified supplier correction, ready for a person to sign off (SHP-1142)",
+        investigation_id: INV_B, rule: "P-030", status: "COMPLETED", detail: "Task open" },
+    ],
+  },
+  "SHP-1187": {
+    shipment: { id: "SHP-1187", po_number: "PO-2026-1187", reference: "Aluminium beverage cans", status: "OPEN", assessment: "COMPLIANT",
+                hold_reason: null, supplier_id: "SUP-DEMO-BRIGHTPAN", supplier: SUP },
+    steps: [
+      { at: "2026-11-28T10:31:00Z", kind: "EMAIL_RECEIVED", actor: "SUPPLIER", title: "Email received", investigation_id: INV_C },
+      { at: "2026-11-28T10:31:29Z", kind: "ASSESSED", actor: "AGENT", title: "Assessed: looks compliant (not a release)",
+        investigation_id: INV_C, outcome: "COMPLIANT" },
+    ],
+  },
+};
+
 const TASKS: BrokerTask[] = [
   { id: "TASK-6f5e4d3c2b1a", shipment_id: "SHP-1142", investigation_id: INV_B, title: `Review NON_COMPLIANT assessment (${INV_B})`,
     body: { outcome: "NON_COMPLIANT", evaluated_as_of: "2026-11-28", findings: injectionFindings }, status: "OPEN", created_at: "2026-11-28T10:20:40Z" },
@@ -346,6 +393,7 @@ export const mockSource: DataSource = {
     return delay(PAGE_TEXT[d?.filename ?? ""] ?? `(mock) text of ${d?.filename ?? docId}`);
   },
   shipments: () => delay(SHIPMENTS),
+  shipmentJourney: (id) => (JOURNEYS[id] ? delay(JOURNEYS[id]) : Promise.reject(new Error(`unknown shipment ${id}`))),
   brokerTasks: () => delay(TASKS),
   auditVerify: () => delay({ ok: true, checked: 214, head: h("head"), error: null, broken_at_seq: null }),
   regulations: () => delay(REGULATIONS),

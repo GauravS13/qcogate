@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { api } from "../api";
 import { Card, Empty, ErrorBox, Loading, Mono, OutcomeBadge, PageHeader, ShipmentStatusBadge, Table, Td } from "../components/ui";
 import { fmtTime, useAsync } from "../lib/hooks";
@@ -14,7 +15,9 @@ export default function Shipments() {
         <Table head={["Shipment", "PO", "Goods", "Status", "Latest assessment", "Hold reason", "Updated"]}>
           {data.map((s) => (
             <tr key={s.id}>
-              <Td><span className="whitespace-nowrap"><Mono>{s.id}</Mono></span></Td>
+              <Td><span className="whitespace-nowrap"><Mono>{s.id}</Mono></span>{" "}
+                <Link to={`/shipments/${encodeURIComponent(s.id)}`} className="text-xs font-medium text-sky-700 underline"
+                  aria-label={`View journey of shipment ${s.id}`}>View journey</Link></Td>
               <Td>{s.po_number ?? "-"}</Td>
               <Td>{s.reference ?? "-"}</Td>
               <Td><ShipmentStatusBadge status={s.status} /></Td>

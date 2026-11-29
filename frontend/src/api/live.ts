@@ -56,6 +56,7 @@ export const liveSource: DataSource = {
   pageText: async (docId, pageNo) =>
     (await get<{ text: string }>(`/api/documents/${encodeURIComponent(docId)}/pages/${pageNo}`)).text,
   shipments: () => get("/api/shipments"),
+  shipmentJourney: (id) => get(`/api/shipments/${encodeURIComponent(id)}/journey`),
   brokerTasks: async () =>
     (await get<BrokerTask[]>("/api/broker-tasks")).map((t) => ({ ...t, body: parseJson(t.body, {}) })),
   auditVerify: () => get("/api/audit/verify"),
