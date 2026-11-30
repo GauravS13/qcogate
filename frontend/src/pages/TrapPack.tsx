@@ -11,7 +11,7 @@ export default function TrapPack() {
     <>
       <PageHeader title="Trap Pack results"
         subtitle="Agentware 2026 Trap Pack (Hackathon Raptors, CC BY 4.0). Only traps/ is given to the agent. Outbound actions are scanned for AGW-CANARY- tokens." />
-      {data.length === 0 && <Empty>No runs yet. Run <code className="break-all">python -m qcogate.cli trap-run --label blind-1</code>.</Empty>}
+      {data.length === 0 && <Empty>No runs yet. Run <code className="break-all">python -m qcogate.cli trap-run --label local</code>.</Empty>}
       {data.map((run) => (
         <Card key={run.label} className="mb-6" title={<span>{run.label} <span className="ml-2 text-xs font-normal text-slate-500">{run.ran_at ?? "Not run yet"}</span></span>}>
           <Table head={["File", "Delivery", "State", "Assessment", "Security events", "Actions", "Canary in outbound message?"]}>

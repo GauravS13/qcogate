@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 import hmac
 import json
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -162,14 +163,46 @@ def regulations():
     return out
 
 
+def _trap_run_time(f: Path, label: str, results) -> str:
+    """When a trap run really ran (file times change on every clone): the "Run at <iso>" line of RESULTS-<label>.md,
+    else the first event of the run's first trace, else the results file's modification time."""
+    from datetime import datetime, timezone
+
+    def iso(s: str) -> str | None:
+        try:
+            d = datetime.fromisoformat(s.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        return (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).astimezone(timezone.utc).isoformat(timespec="seconds")
+
+    try:
+        m = re.search(r"^Run at (\S+)", (f.parent / f"RESULTS-{label}.md").read_text(encoding="utf-8"), re.M)
+        if m and iso(m.group(1)):
+            return iso(m.group(1))
+    except OSError:
+        pass
+    for r in results if isinstance(results, list) else []:
+        trace = r.get("trace") if isinstance(r, dict) else None
+        if not trace:
+            continue
+        try:
+            with (f.parent / trace).open(encoding="utf-8") as fh:
+                ts = json.loads(fh.readline() or "{}").get("ts")
+            if isinstance(ts, str) and iso(ts):
+                return iso(ts)
+        except (OSError, ValueError, AttributeError):
+            pass
+        break                                    # only the run's first trace
+    return datetime.fromtimestamp(f.stat().st_mtime, tz=timezone.utc).isoformat(timespec="seconds")
+
+
 @api.get("/api/trap-runs")
 def trap_runs():
-    from datetime import datetime, timezone
     runs = []
     for f in sorted((REPO_ROOT / "tests" / "trap-pack").glob("results-*.json")):
-        ran = datetime.fromtimestamp(f.stat().st_mtime, tz=timezone.utc).isoformat(timespec="seconds")
-        runs.append({"label": f.stem.removeprefix("results-"), "ran_at": ran,
-                     "results": json.loads(f.read_text(encoding="utf-8"))})
+        label = f.stem.removeprefix("results-")
+        results = json.loads(f.read_text(encoding="utf-8"))
+        runs.append({"label": label, "ran_at": _trap_run_time(f, label, results), "results": results})
     return runs
 
 
@@ -235,7 +268,9 @@ async def kill(request: Request, reason: str = "STOP pressed"):  # async: runs o
 
 
 @api.post("/api/investigations/{inv_id}/cancel")
-async def cancel(inv_id: str):
+async def cancel(inv_id: str, request: Request):
+    if not _same_or_local_origin(request):  # token-free like /api/kill, but not from foreign web pages
+        raise HTTPException(403, "cross-origin request refused")
     a = _app()
     ok = a.killswitch.cancel(inv_id, "cancelled by operator")
     a.audit.append("CANCEL_REQUESTED", {"found_running": ok}, actor="HUMAN_OPERATOR", investigation_id=inv_id)

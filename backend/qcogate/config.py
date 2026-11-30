@@ -13,16 +13,21 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _load_dotenv(path: Path) -> None:
-    """Minimal .env loader. Existing environment variables always win."""
+    """Minimal .env loader. Existing environment variables always win. Within the file the LAST occurrence of a key
+    wins, so a line appended at the end (e.g. FOLLOWUP_AFTER_S=20 for the walk-away demo) overrides an earlier one."""
     if not path.is_file():
         return
+    values: dict[str, str] = {}
     for raw in path.read_text(encoding="utf-8").splitlines():
         line = raw.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, _, value = line.partition("=")
         key, value = key.strip(), value.strip().strip('"').strip("'")
-        if key and key not in os.environ:
+        if key:
+            values[key] = value
+    for key, value in values.items():
+        if key not in os.environ:
             os.environ[key] = value
 
 

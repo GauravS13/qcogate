@@ -86,6 +86,29 @@ def classify_by_heading(first_page: str) -> DocType | None:
 
 _AUTH_FAIL = re.compile(r"\b(spf|dkim|dmarc)\s*=\s*(fail|softfail|permerror)\b", re.I)
 _SAFE_TOKEN = re.compile(r"[^A-Za-z0-9 ._:/-]")
+_BAD_NAME_CHARS = re.compile(r'[\x00-\x1f\x7f-\x9f\\/:*?"<>|]')
+_NAME_EXT = re.compile(r"\.[A-Za-z0-9]{1,10}$")
+_RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
+
+
+def _safe_attachment_name(name: str, limit: int = 120) -> str:
+    """A sender-chosen attachment name that can always be written (any OS) and can never pose as the email body.
+    Control and path/reserved characters are removed, the extension is kept, and the whole name is at most
+    `limit` characters."""
+    n = _BAD_NAME_CHARS.sub("", name or "").strip().rstrip(". ")
+    m = _NAME_EXT.search(n)
+    stem, ext = (n[:m.start()], m.group(0)) if m else (n, "")
+    stem = stem.strip(" .")
+    if not stem:
+        if not ext:
+            return "attachment.bin"
+        stem = "attachment"
+    if stem.split(".")[0].strip().upper() in _RESERVED_NAMES:
+        stem = "_" + stem                            # CON, NUL, COM1, ... are device names on Windows
+    if (stem + ext).lower().startswith("email-body."):
+        stem = "attachment-" + stem                  # only the real body is parsed as "email-body.*"
+    stem = stem[:limit - len(ext)].rstrip(" .") or "attachment"
+    return stem + ext
 
 _TRADE_TEXT = re.compile(r"\b(purchase order|p\.?\s?o\.?\s*(no|number|#)|commercial invoice|tax invoice|proforma invoice|"
                          r"invoice\s*(no|number|#)|bill of lading|b/l\s*(no|number|#)|packing list|hs\s*code|"
@@ -183,7 +206,7 @@ class Investigator:
         d = self._inv_dir(inv_id)
         (d / "attachments").mkdir(parents=True, exist_ok=True)
         for i, (name, data) in enumerate(em.attachments):
-            (d / "attachments" / f"{i:02d}_{name}").write_bytes(data)
+            (d / "attachments" / f"{i:02d}_{_safe_attachment_name(name)}").write_bytes(data)
         (d / "email.json").write_text(json.dumps({"message_id": em.message_id, "from": em.from_addr,
                                                   "to": em.to_addr, "auth_results": em.auth_results, "subject": em.subject, "date": em.date, "body": em.body_text,
                                                   "body_html": em.body_html}),
@@ -727,7 +750,25 @@ class Investigator:
         sup = self.db.one("SELECT s.* FROM suppliers s JOIN shipments sh ON sh.supplier_id=s.id WHERE sh.id=?",
                           (shipment_id,))
         if not sup:
-            return None
+            # A shipment with no supplier (e.g. created for an unmatched PO): the sender must still be on a known
+            # domain of SOME supplier, or one of the importer's own, or it cannot get the shipment held.
+            addr = parseaddr(from_addr or "")[1]   # the real address, not the display name
+            domain = addr.rsplit("@", 1)[-1].lower() if "@" in addr else ""
+            if not domain:
+                return Finding(code="SENDER_UNRECOGNIZED", category="SECURITY", severity=Severity.HIGH,
+                               description="The sender address could not be parsed; the sender is treated as unverified.")
+            known: set[str] = set()
+            for row in self.db.query("SELECT known_sender_domains FROM suppliers"):
+                known.update(x.lower() for x in json.loads(row["known_sender_domains"] or "[]"))
+            for own in (self.s.imap_user, self.s.smtp_from, *getattr(self.s, "org_domains", ())):
+                a = parseaddr(own or "")[1] or own or ""
+                if a:
+                    known.add(a.rsplit("@", 1)[-1].lower())
+            if domain in known or any(domain.endswith("." + k) for k in known):
+                return None
+            return Finding(code="SENDER_UNRECOGNIZED", category="SECURITY", severity=Severity.HIGH,
+                           description=f"Documents for an unmatched PO came from '{domain}', which is not a known domain "
+                                       "of any supplier; treated as unverified. Only a broker task is created.")
         addr = parseaddr(from_addr or "")[1]       # the real address, not the display name
         domain = addr.rsplit("@", 1)[-1].lower() if "@" in addr else ""
         known = [x.lower() for x in json.loads(sup["known_sender_domains"] or "[]")]

@@ -1,0 +1,5 @@
+# The official Agentware Trap Pack inputs must stay byte-identical to the published zip (sha256 in
+# tests/trap_pack/SOURCE.txt). Its .eml traps use CRLF line endings and the other files use LF; the recorded
+# model responses replayed by LLM_BACKEND=replay are keyed to those exact bytes. Never convert them.
+tests/trap_pack/agentware-trap-pack/** -text
+tests/trap_pack/*.zip binary

@@ -1,0 +1,10 @@
+$ python -m qcogate.cli demo --walkaway
+[walk-away +  0s] Trigger: the supplier emails the shipment documents for PO-2026-1142. Hands off from here.
+[walk-away + 38s] INV-0eeea7974de4: NON_COMPLIANT (valid licence, wrong factory). Actions: set_shipment_hold [P-010], create_broker_task [P-030], request_supplier_documents [P-020]
+[walk-away + 38s] The supplier goes quiet. The agent waits 20s (48 h in production)...
+[walk-away + 58s] One reminder sent to the master-data contact [P-025]. Still silent...
+[walk-away + 78s] The agent STOPS and hands over [P-026]: "ESCALATION: supplier silent after request and one reminder (SHP-1142)". It will send nothing more.
+[walk-away + 78s] Much later the supplier replies with corrected documents (goods made at the licensed Ningbo factory).
+[walk-away +100s] INV-231e090ccbf9: re-checked COMPLIANT. Task for a person: "Release candidate: re-assessed COMPLIANT after corrected documents from the verified supplier (INV-231e090ccbf9)".
+[walk-away +100s] Shipment SHP-1142 is still ON_HOLD: releasing is human-only.
+[walk-away +100s] Done. Emails the agent sent: 2 (both to the contact on file). Human actions during the run: 0.

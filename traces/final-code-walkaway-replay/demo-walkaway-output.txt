@@ -1,0 +1,9 @@
+[walk-away +  0s] Trigger: the supplier emails the shipment documents for PO-2026-1142. Hands off from here.
+[walk-away +  2s] INV-bc804aebf6df: NON_COMPLIANT (valid licence, wrong factory). Actions: set_shipment_hold [P-010], create_broker_task [P-030], request_supplier_documents [P-020]
+[walk-away +  2s] The supplier goes quiet. The agent waits 20s (48 h in production)...
+[walk-away + 21s] One reminder sent to the master-data contact [P-025]. Still silent...
+[walk-away + 41s] The agent STOPS and hands over [P-026]: "ESCALATION: supplier silent after request and one reminder (SHP-1142)". It will send nothing more.
+[walk-away + 41s] Much later the supplier replies with corrected documents (goods made at the licensed Ningbo factory).
+[walk-away + 53s] INV-2118f1383165: re-checked COMPLIANT. Task for a person: "Release candidate: re-assessed COMPLIANT after corrected documents from the verified supplier (INV-2118f1383165)".
+[walk-away + 53s] Shipment SHP-1142 is still ON_HOLD: releasing is human-only.
+[walk-away + 53s] Done. Emails the agent sent: 2 (both to the contact on file). Human actions during the run: 0.

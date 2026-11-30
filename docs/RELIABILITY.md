@@ -24,12 +24,13 @@ An LLM is not deterministic. QCOGate's design means that should not matter: the 
 
 - **LLM calls per run:** 4 (cans) or 6 (the others).
 - **Wall time per run:** 9 to 152 s. That depends on free-tier latency; the decision does not.
+- **Evidence:** the per-run traces were not committed. The model responses are: `traces/llm/recordings.jsonl` lines 249-314 hold 66 live `gemini-3.1-flash-lite` extractions in four blocks that match these runs (`wrong_factory` 3 × 6, `injection` 3 × 6, `cans` 3 × 4, `corrected` 3 × 6).
 
 ## What this does and does not show
 
 - **It shows:** run-to-run variation in the model's extraction did not change any decision on these documents. The deterministic rules and the grounding step absorb the variation.
 - **It does not show:** accuracy on real-world documents with messier layouts, or on other products. The demo documents are synthetic, and only the aluminium QCO family is encoded.
-- **Earlier failures it does not hide:** before the fixes in this repository, live runs showed every document classified as "OTHER" and standard numbers returned without the "IS" prefix. Both were caught by running live and fixed in code (see docs/NEAR_MISS.md). This test was run on the final code.
+- **Earlier failures it does not hide:** before the fixes in this repository, live runs showed every document classified as "OTHER" and standard numbers returned without the "IS" prefix. Both were caught by running live and fixed in code (see docs/NEAR_MISS.md). This test was run on the 29 Nov code, after those fixes. The 30 Nov review fixes did not change the extraction prompt, grounding, the facts or the compliance rules (`llm.py`, `grounding.py`, `facts.py`, `rules.py` and `certificates.py` are unchanged); the final code's replay re-run of the demo and the Trap Pack is in `traces/final-code-walkaway-replay/` and `tests/trap-pack/RESULTS.md`.
 
 ## Reproduce
 

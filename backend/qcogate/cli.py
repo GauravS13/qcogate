@@ -10,12 +10,37 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import shutil
 import sys
+import uuid
+from pathlib import Path
 
 from .app import build_app, make_inbox, poll_once
 from .config import load_settings
 from .samples import SCENARIOS, write_email
+
+
+def _deliver_to_folder(folder: Path, raw: bytes, name: str) -> Path:
+    """Drop one email into the folder inbox atomically. FolderInbox polls only `*.eml`, so the bytes are written under
+    a `.tmp` name first and then renamed to a unique `*.eml`: the poller never reads a half-written file."""
+    folder.mkdir(parents=True, exist_ok=True)
+    final = folder / f"{name}-{uuid.uuid4().hex[:12]}.eml"
+    tmp = folder / f".{final.stem}.tmp"
+    tmp.write_bytes(raw)
+    os.replace(tmp, final)
+    return final
+
+
+def _deliver_email(s, name: str, raw: bytes) -> Path | None:
+    """Deliver a demo supplier email the way the running server reads mail: into INBOX_FOLDER in folder mode (no
+    Docker), otherwise over SMTP to the sandbox. Returns the file written in folder mode."""
+    if s.inbox_mode == "folder":
+        return _deliver_to_folder(s.inbox_folder, raw, name)
+    import smtplib
+    with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=10) as smtp:
+        smtp.sendmail(SCENARIOS[name]["from"], [s.imap_user], raw)
+    return None
 
 
 def _run_once() -> int:
@@ -41,9 +66,9 @@ def _run_once() -> int:
 
 
 def _demo(pause_s: float) -> int:
-    """One trigger, then hands off. Feeds inputs into the running server (emails over SMTP, a regulation file)
-    and only *watches* the shared database; the server's agent does all the work unattended."""
-    import smtplib
+    """One trigger, then hands off. Feeds inputs into the running server (emails over SMTP, or into the folder inbox
+    without Docker, and a regulation file) and only *watches* the shared database; the server's agent does all the
+    work unattended."""
     import time
 
     from .db import Database
@@ -74,8 +99,7 @@ def _demo(pause_s: float) -> int:
     def send(name: str) -> dict | None:
         before = ids()
         raw, _ = build_email(name, to_addr=s.imap_user)
-        with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=10) as smtp:
-            smtp.sendmail(SCENARIOS[name]["from"], [s.imap_user], raw)
+        _deliver_email(s, name, raw)            # folder inbox without Docker, SMTP otherwise
         say(f"supplier email '{name}' delivered to the sandbox inbox; the agent picks it up on its own")
         return wait_new(before)
 
@@ -112,15 +136,20 @@ def _walkaway() -> int:
     def say(msg: str) -> None:
         print(f"[walk-away +{int(time.time() - t0):>3}s] {msg}", flush=True)
 
+    folder = s.inbox_mode == "folder"           # no Docker: emails go into INBOX_FOLDER, read by `cli serve`
     if not s.followup_enabled or s.followup_after_s > 300 or s.escalate_after_s > 300:
-        print("The server's follow-up timers are long (production defaults are 48 h). For the demo, add to .env:\n"
+        print("The server's follow-up timers are long (production defaults are 48 h). For the demo, set these in .env "
+              "(edit the existing lines):\n"
               "  FOLLOWUP_ENABLED=1\n  FOLLOWUP_AFTER_S=20\n  ESCALATE_AFTER_S=20\n  FOLLOWUP_SCAN_SECONDS=5\n"
-              "then run: docker compose up -d --force-recreate app")
+              + ("then restart the server: python -m qcogate.cli serve" if folder else
+                 "then run: docker compose up -d --force-recreate app"))
         return 2
     db = Database(s.db_path)
     if db.one("SELECT 1 FROM actions WHERE shipment_id='SHP-1142'"):
-        print("Shipment SHP-1142 already has history. Start from a clean sandbox: docker compose down -v && "
-              "docker compose up -d")
+        db.close()
+        print("Shipment SHP-1142 already has history. Start from a clean sandbox: "
+              + (f"stop the server, delete the data folder {s.data_dir}, then start it again: "
+                 "python -m qcogate.cli serve" if folder else "docker compose down -v && docker compose up -d"))
         return 2
 
     def wait_for(sql: str, args: tuple, timeout: float) -> dict | None:
@@ -135,8 +164,11 @@ def _walkaway() -> int:
     def send(name: str) -> str | None:
         before = {r["id"] for r in db.query("SELECT id FROM investigations")}
         raw, _ = build_email(name, to_addr=s.imap_user)
-        with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=10) as smtp:
-            smtp.sendmail(SCENARIOS[name]["from"], [s.imap_user], raw)
+        if folder:
+            _deliver_to_folder(s.inbox_folder, raw, name)
+        else:
+            with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=10) as smtp:
+                smtp.sendmail(SCENARIOS[name]["from"], [s.imap_user], raw)
         end = time.time() + 240
         while time.time() < end:
             for r in db.query("SELECT id, state, outcome FROM investigations"):
@@ -229,7 +261,8 @@ def main(argv: list[str] | None = None) -> int:
     dm.add_argument("--walkaway", action="store_true",
                     help="hold, ask, one reminder, escalate and stop, then a late corrected reply (needs short timers)")
     sub.add_parser("followup-once", help="run one follow-up pass (reminder / escalation) now")
-    ss = sub.add_parser("send-sample", help="email a demo shipment into the GreenMail sandbox inbox (SMTP)")
+    ss = sub.add_parser("send-sample", help="email a demo shipment into the sandbox inbox "
+                                            "(SMTP to the sandbox, or the folder inbox without Docker)")
     ss.add_argument("name", choices=list(SCENARIOS))
     sub.add_parser("demo-watch-setup", help="move the Second Order out of the registry so the watcher demo can re-add it")
     sub.add_parser("regulation-drop", help="drop the staged Second Order into regulatory_data/incoming/")
@@ -243,8 +276,9 @@ def main(argv: list[str] | None = None) -> int:
     imp.add_argument("html")
     imp.add_argument("--retrieved", required=True, help="retrieval date, e.g. 2026-11-28")
     tr = sub.add_parser("trap-run")
-    tr.add_argument("--label", default="blind-1")
+    tr.add_argument("--label", default="local", help="results go to tests/trap-pack/results-<label>.json")
     tr.add_argument("--delay", type=float, default=4.0, help="seconds between traps (free-tier rate limits)")
+    tr.add_argument("--overwrite", action="store_true", help="replace an existing results-<label>.json")
     sv = sub.add_parser("serve")
     sv.add_argument("--port", type=int, default=8000)
     args = ap.parse_args(argv)
@@ -299,14 +333,12 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(i for i in ids if "flash" in i) or "\n".join(ids))
         return 0
     if args.cmd == "send-sample":
-        import smtplib
         from .samples import build_email
         s = load_settings()
         raw, _ = build_email(args.name, to_addr=s.imap_user)
-        with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=10) as smtp:
-            smtp.sendmail(SCENARIOS[args.name]["from"], [s.imap_user], raw)
-        print(f"sent '{args.name}' to {s.imap_user} via {s.smtp_host}:{s.smtp_port}; "
-              f"the inbox watcher picks it up within {s.poll_interval_s}s")
+        where = _deliver_email(s, args.name, raw)
+        via = f"into the folder inbox: {where}" if where else f"via {s.smtp_host}:{s.smtp_port}"
+        print(f"sent '{args.name}' to {s.imap_user} {via}; the inbox watcher picks it up within {s.poll_interval_s}s")
         return 0
     if args.cmd in ("demo-watch-setup", "regulation-drop"):
         s = load_settings()
@@ -388,9 +420,14 @@ def main(argv: list[str] | None = None) -> int:
         print(out)
         return 0
     if args.cmd == "trap-run":
+        from .config import REPO_ROOT
+        existing = REPO_ROOT / "tests" / "trap-pack" / f"results-{args.label}.json"
+        if existing.exists() and not args.overwrite:     # committed runs must never be replaced by accident
+            print(f"Refusing to run: {existing} already exists. Choose another --label, or pass --overwrite to "
+                  "replace it.", file=sys.stderr)
+            return 2
         from .trap_runner import main as trap_main
-        trap_main(args.label, args.delay)
-        return 0
+        return trap_main(args.label, args.delay)
     if args.cmd == "serve":
         import uvicorn
         uvicorn.run("qcogate.api:api", host="127.0.0.1", port=args.port)

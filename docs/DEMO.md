@@ -7,7 +7,7 @@ The rules require one real unattended run, from trigger to result, with no human
 Keep it to one story: a container stuck at port, an agent that follows through, and then knows when to stop.
 
 **Setup** (before recording):
-1. Add these lines to `.env`:
+1. In `.env`, edit the existing lines to these values (appending them at the end also works: if a key appears twice, the last one wins):
    ```
    FOLLOWUP_ENABLED=1
    FOLLOWUP_AFTER_S=20
@@ -30,7 +30,9 @@ Keep it to one story: a container stuck at port, an agent that follows through, 
 | 2:15 | Terminal: `docker compose exec app python -m qcogate.cli audit-verify`. Shows `"ok": true`. | "Every step is in a hash-chained audit trail. Edit one past entry and this check fails." |
 | 2:30 | Closing card: repo URL, "0/20 canary leaks on the Agentware Trap Pack". | "QCOGate does the check, follows through, and stops when it should." |
 
-The walk-away run is fully unattended. The kill-switch beat comes after it, and stops a **second, live** investigation mid-extraction. Pressing STOP ALL is a human action by design, so the voice-over says so. With a live model, extraction takes about 15 s, which is plenty of time to click. In replay mode it is near-instant, so record this beat with a live key, or with `LLM_TIMEOUT_S` high and a slow model first in the chain.
+The walk-away run is fully unattended. The kill-switch beat comes after it, and stops a **second, live** investigation mid-extraction. Pressing STOP ALL is a human action by design, so the voice-over says so. With a live model there is time to click: completed investigations took 16-39 s in the 28 Nov traces (`traces/README.md`) and 2 min 46 s in the 29 Nov run behind the screenshots. In replay mode it is near-instant, so record this beat with a live key, or with `LLM_TIMEOUT_S` high and a slow model first in the chain.
+
+**Variant without Docker (folder inbox).** With `INBOX_MODE=folder` (the `.env.example` default), the walk-away needs no Docker. Set the timers above in `.env` and start from a fresh `data/` folder. Then, from `backend/`, run `python -m qcogate.cli serve` in one terminal and `python -m qcogate.cli demo --walkaway` in another. The command writes the supplier emails into `data/inbox/`, where the server picks them up. In replay mode the release-candidate task came 53 s after the trigger; the output and traces are in `traces/final-code-walkaway-replay/`. To watch it in the dashboard, build the UI against the API once: `cd frontend && npm ci && VITE_DATA_SOURCE=live npm run build` (PowerShell: `$env:VITE_DATA_SOURCE="live"; npm run build`). `serve` then serves it at http://localhost:8000. A plain `npm run build` uses the built-in mock data, and the sidebar then says "Mock data" instead of "Live API". The table above assumes the Docker setup.
 
 ## Alternative script (more features, busier)
 
@@ -64,7 +66,7 @@ docker compose exec app python -m qcogate.cli audit-verify
 ## Pre-recording checklist
 
 - [ ] Docker is running.
-- [ ] `.env` has the LLM API key and the model set to `gemini-3.1-flash-lite`.
+- [ ] `.env` has `LLM_BACKEND=openai_compat`, the LLM API key and the model set to `gemini-3.1-flash-lite` (`.env.example` defaults to `LLM_BACKEND=replay`).
 - [ ] Data volume reset: `docker compose down -v && docker compose up -d --build`. Wait until the app is healthy.
 - [ ] http://localhost:8000/#/monitor loads and shows no old shipments.
 - [ ] GreenMail web view or mail client is open in a second tab.

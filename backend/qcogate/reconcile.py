@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .certificates import name_similarity
+from .documents import redact_secrets
 from .facts import ShipmentFacts
 from .grounding import norm_key, parse_date
 from .models import Finding, Severity
@@ -16,9 +17,12 @@ def reconcile(facts: ShipmentFacts, importer_name: str) -> list[Finding]:
         out.append(Finding(code="MISSING_DOCUMENT", category="DOCUMENTS", severity=Severity.MEDIUM,
                            description=f"Required document not received: {missing}."))
     for r in facts.rejected:
+        # The quote is what the LLM proposed, and it failed grounding: label it as such, never as document text,
+        # and never copy a credential along with it.
         out.append(Finding(code="EXTRACTION_UNGROUNDED", category="EXTRACTION", severity=Severity.MEDIUM,
                            description=f"Field {r.field} discarded: {r.reason or r.status}.",
-                           evidence=[{"source_type": "SHIPMENT_DOCUMENT", "excerpt": r.quote}]))
+                           evidence=[{"source_type": "LLM_PROPOSED_QUOTE",
+                                      "excerpt": redact_secrets(r.quote)[:160] if r.quote else r.quote}]))
     # manufacturer names across documents
     names = facts.per_doc.get("manufacturer_name", [])
     for (_, fa, a), (_, fb, b) in zip(names, names[1:]):

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from datetime import date
 
 from .audit import AuditLog
@@ -23,7 +24,15 @@ from .certificates import RegistryEntry
 from .config import Settings
 from .control import Cancelled, KillSwitch, RunControl
 from .db import Database
-from .grounding import norm_key, parse_date
+from .grounding import ground, norm_key, parse_date
+from .models import Quoted
+
+_UNSAFE_LICENCE_CHARS = re.compile(r"[^A-Za-z0-9 ._:/-]")   # same safe set as agent._SAFE_TOKEN
+
+
+def _safe_licence(no: str) -> str:
+    """A licence number goes into broker-task titles: safe characters only, whitespace collapsed, 40 chars max."""
+    return " ".join(_UNSAFE_LICENCE_CHARS.sub("", no).split())[:40].strip()
 
 
 class DateWatcher:
@@ -71,16 +80,26 @@ class DateWatcher:
     def _licences(self, inv_id: str, unknown: list[str]) -> list[tuple[str, date]]:
         """(licence number, expiry) relied on by an investigation. The registry entry is authoritative (it is what the
         rules check); the date read from the licence copy is used only for licences not in the registry. Licences
-        whose expiry cannot be determined are appended to `unknown`."""
+        whose expiry cannot be determined are appended to `unknown`.
+        documents.extraction is the raw extractor output, so each value counts only if it is grounded in that
+        document's visible page text (the same text the investigation grounded against); others are ignored."""
         out: dict[str, date] = {}
-        for d in self.db.query("SELECT extraction FROM documents WHERE investigation_id=? AND extraction IS NOT NULL",
+        for d in self.db.query("SELECT id, extraction FROM documents WHERE investigation_id=? AND extraction IS NOT NULL",
                                (inv_id,)):
             try:
                 ex = json.loads(d["extraction"])
-            except ValueError:
+                q_no = Quoted.model_validate(ex.get("licence_number") or {})
+                q_until = Quoted.model_validate(ex.get("licence_valid_until") or {})
+            except (ValueError, AttributeError):
                 continue
-            no = ((ex.get("licence_number") or {}).get("value") or "").strip()
-            if not no:
+            pages = [r["text"] for r in self.db.query("SELECT text FROM pages WHERE document_id=? ORDER BY page_no",
+                                                      (d["id"],))]
+            g_no = ground("licence_number", q_no, pages)
+            if not g_no.ok:
+                continue                                 # absent or ungrounded: not a licence the documents show
+            no = (g_no.value or "").strip()
+            label = _safe_licence(no)
+            if not label:
                 continue
             entry: RegistryEntry | None = next((e for e in self.inv.registry
                                                 if norm_key(e.licence_number) == norm_key(no)), None)
@@ -89,11 +108,12 @@ class DateWatcher:
                 # (a forged far-future date must not silence the warning).
                 until = parse_date(entry.valid_until) if entry.valid_until else None
             else:
-                until = parse_date((ex.get("licence_valid_until") or {}).get("value"))
+                g_until = ground("licence_valid_until", q_until, pages, kind="date")
+                until = parse_date(g_until.value) if g_until.ok else None
             if until:
-                out[no] = until
+                out[label] = until
             else:
-                unknown.append(no)
+                unknown.append(label)
         return list(out.items())
 
     # ---- the scan --------------------------------------------------------------------------------------

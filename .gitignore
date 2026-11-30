@@ -26,3 +26,8 @@ regulatory_data/sources/*.pdf
 regulatory_data/sources/*.xlsx
 regulatory_data/incoming/
 regulatory_data/staged/
+
+# scratch Trap Pack runs (make trap / trap-run --label local); committed runs use their own labels
+tests/trap-pack/results-local.json
+tests/trap-pack/RESULTS-local.md
+tests/trap-pack/traces/local/

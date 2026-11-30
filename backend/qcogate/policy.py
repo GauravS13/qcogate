@@ -93,6 +93,10 @@ def check_action(kind: str, payload: dict, *, db: Database, shipment_id: str | N
                    (shipment_id, req["created_at"]))
         if n and n["n"] >= MAX_REMINDERS_PER_SHIPMENT:
             return _deny("P-025", f"at most {MAX_REMINDERS_PER_SHIPMENT} reminder per document request.")
+        esc = db.one("SELECT 1 FROM broker_tasks WHERE shipment_id=? AND title LIKE 'ESCALATION%' AND created_at >= ?",
+                     (shipment_id, req["created_at"]))
+        if esc:
+            return _deny("P-025", "this request cycle was escalated to a person; the agent sends nothing more for it.")
         return PolicyDecision(True, "P-025", "one reminder allowed: request completed, no reply, still on hold.")
     if kind == "request_supplier_documents":
         since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat(timespec="seconds").replace("+00:00", "Z")

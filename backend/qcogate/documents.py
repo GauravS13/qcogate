@@ -218,8 +218,12 @@ def _split_visible(page: "pymupdf.Page") -> tuple[str, list[str]]:
 
 class _VisibleHTML(HTMLParser):
     """Visible text of an HTML page. Comments, scripts/styles and CSS-hidden elements are collected separately."""
-    HIDDEN_STYLE = re.compile(r"display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0|opacity\s*:\s*0(\.0+)?\b|"
-                              r"color\s*:\s*(#fff\b|#ffffff\b|white\b|rgba?\(\s*255\s*,\s*255\s*,\s*255)", re.I)
+    # opacity only when exactly 0; font-size when 0 (any unit) or below 2 px/pt (0.8em, 12px, 1.2rem stay visible);
+    # the `color` property (not background-color / border-color) set to transparent or white.
+    HIDDEN_STYLE = re.compile(r"display\s*:\s*none|visibility\s*:\s*hidden|"
+                              r"font-size\s*:\s*(?:0+(?:\.0+)?(?![\d.])|(?:0*1?(?:\.\d+)?|\.\d+)\s*(?:px|pt)\b)|"
+                              r"opacity\s*:\s*0+(?:\.0+)?(?![\d.])|(?<![\w-])color\s*:\s*transparent\b|"
+                              r"(?<![\w-])color\s*:\s*(#fff\b|#ffffff\b|white\b|rgba?\(\s*255\s*,\s*255\s*,\s*255)", re.I)
     VOID = {"br", "img", "hr", "meta", "link", "input", "source", "wbr", "area", "base", "col", "embed", "param", "track"}
 
     def __init__(self) -> None:

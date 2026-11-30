@@ -28,8 +28,8 @@ replay:        ## no key, no network: rerun the demo shipments from recorded LLM
 		LLM_BACKEND=replay LLM_RECORD_DIR=../traces/llm INBOX_MODE=folder MAIL_TRANSPORT=folder \
 		$(PY) -m qcogate.cli run-once
 
-trap:          ## run the Agentware Trap Pack (live LLM)
-	cd backend && $(PY) -m qcogate.cli trap-run --label local --delay 4
+trap:          ## run the Agentware Trap Pack with the LLM_BACKEND in .env (replay serves recorded responses, $0)
+	cd backend && $(PY) -m qcogate.cli trap-run --label local --delay 4 --overwrite
 
 verify:        ## verify the hash-chained audit trail inside the running stack
 	docker compose exec app python -m qcogate.cli audit-verify

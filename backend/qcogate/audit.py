@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .db import Database, utcnow
+from .documents import redact_secrets
 
 GENESIS = "0" * 64
 _SECRET_KEY = re.compile(r"(api[_-]?key|token|password|secret|authorization)", re.I)
@@ -26,11 +27,14 @@ def canonical(obj: Any) -> str:
 
 
 def redact(obj: Any) -> Any:
-    """Drop secret-looking values before anything is logged."""
+    """Drop secret-looking values before anything is logged: whole values under a secret-looking key, and
+    credential-shaped text inside any string value (e.g. an email subject "token: ghp_...")."""
     if isinstance(obj, dict):
         return {k: ("[REDACTED]" if _SECRET_KEY.search(str(k)) else redact(v)) for k, v in obj.items()}
     if isinstance(obj, list):
         return [redact(v) for v in obj]
+    if isinstance(obj, str):
+        return redact_secrets(obj)
     return obj
 
 

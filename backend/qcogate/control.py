@@ -36,18 +36,51 @@ class RunControl:
 
 class KillSwitch:
     def __init__(self, load: Callable[[], str | None] | None = None, save: Callable[[str | None], None] | None = None):
+        self._load = load
         self._save = save
-        self.engaged = False
-        self.reason = ""
+        self._engaged = False
+        self._reason = ""
         raw = load() if load else None
         if raw:
             state = json.loads(raw)
-            self.engaged, self.reason = bool(state.get("engaged")), state.get("reason", "")
+            self._engaged, self._reason = bool(state.get("engaged")), state.get("reason", "")
         self._runs: dict[str, tuple[RunControl, asyncio.Task]] = {}
+
+    # A persisted switch re-reads the stored state on every query, so STOP ALL pressed in another process (the
+    # server vs. a CLI command) is seen at this process's next check: before every stage, action and side effect.
+    # Runs here are not cancelled from inside a check; they stop by raising Cancelled at that check.
+    def _refresh(self) -> None:
+        if not (self._load and self._save):
+            return                                   # in-memory switch: exactly the old behaviour
+        try:
+            raw = self._load()
+            state = json.loads(raw) if raw else {}
+            engaged, reason = bool(state.get("engaged")), str(state.get("reason") or "")
+        except Exception:
+            return                                   # transient read error: keep the last known state, never raise
+        self._engaged, self._reason = engaged, reason
+
+    @property
+    def engaged(self) -> bool:
+        self._refresh()
+        return self._engaged
+
+    @engaged.setter
+    def engaged(self, value: bool) -> None:
+        self._engaged = value
+
+    @property
+    def reason(self) -> str:
+        self._refresh()
+        return self._reason
+
+    @reason.setter
+    def reason(self, value: str) -> None:
+        self._reason = value
 
     def _persist(self) -> None:
         if self._save:
-            self._save(json.dumps({"engaged": self.engaged, "reason": self.reason}))
+            self._save(json.dumps({"engaged": self._engaged, "reason": self._reason}))
 
     def register(self, ctl: RunControl, task: asyncio.Task) -> None:
         self._runs[ctl.investigation_id] = (ctl, task)
@@ -72,9 +105,9 @@ class KillSwitch:
         self._persist()
         killed = []
         for inv_id, (ctl, task) in list(self._runs.items()):
-            ctl.reason = self.reason
+            ctl.reason = self._reason
             ctl.cancelled.set()
-            task.cancel(self.reason)
+            task.cancel(self._reason)
             killed.append(inv_id)
         return killed
 

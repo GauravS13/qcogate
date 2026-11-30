@@ -8,10 +8,22 @@ from pathlib import Path
 
 import pytest
 
+import qcogate.config as _config
 from qcogate.app import build_app
 from qcogate.config import REPO_ROOT, load_settings
 from qcogate.llm import LLMResult, Usage
 from qcogate.models import DocumentExtraction
+
+# Hermetic tests: load_settings() would read the developer's repo-root .env (for example the walk-away demo's short
+# follow-up timers, which break the follow-up tests) and copy it into os.environ. The suite never relies on .env, so
+# the loader is a no-op here; the real one stays available through the `real_load_dotenv` fixture for its own test.
+_REAL_LOAD_DOTENV = _config._load_dotenv
+_config._load_dotenv = lambda path: None
+
+
+@pytest.fixture
+def real_load_dotenv():
+    return _REAL_LOAD_DOTENV
 
 
 class FakeLLM:

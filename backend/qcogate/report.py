@@ -5,12 +5,19 @@ import html
 import json
 from pathlib import Path
 
+from .documents import redact_secrets
+
 DISCLAIMER = ("QCOGate is an investigation aid, not legal advice and not customs clearance. It cannot approve or "
               "release a shipment. A qualified reviewer must confirm any assessment.")
 
 
 def _e(x) -> str:
     return html.escape(str(x if x is not None else "-"))
+
+
+def _r(x):
+    """Free text from the email (sender display name, subject): never show a credential in the report."""
+    return redact_secrets(x) if isinstance(x, str) else x
 
 
 def write_report(out_dir: Path, inv_id: str, meta: dict, result: dict, actions: list[dict], usage: dict) -> Path:
@@ -31,10 +38,10 @@ def write_report(out_dir: Path, inv_id: str, meta: dict, result: dict, actions: 
                    f" {_e(a.get('policy_reason'))}</td></tr>" for a in actions)
     trig = meta.get("_trigger") or "EMAIL"
     if trig == "EMAIL":
-        trigger_line = f"Trigger: email from {_e(meta.get('from'))}, subject \"{_e(meta.get('subject'))}\"."
+        trigger_line = f"Trigger: email from {_e(_r(meta.get('from')))}, subject \"{_e(_r(meta.get('subject')))}\"."
     else:  # re-evaluations reuse the original email folder; say what really triggered this run
-        trigger_line = (f"Trigger: {_e(trig.replace('_', ' ').lower())} ({_e(meta.get('_reason') or '')}). "
-                        f"Documents from the original email from {_e(meta.get('from'))}.")
+        trigger_line = (f"Trigger: {_e(trig.replace('_', ' ').lower())} ({_e(_r(meta.get('_reason') or ''))}). "
+                        f"Documents from the original email from {_e(_r(meta.get('from')))}.")
     replay_line = ("<p>Model responses: replayed from recorded live runs (replay mode).</p>"
                    if meta.get("_replayed") else "")
     page = f"""<!doctype html><html><head><meta charset="utf-8"><title>QCOGate report {_e(inv_id)}</title>
